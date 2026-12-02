@@ -289,11 +289,24 @@ export default function ChladniTones({ onFailure, shimmerAmp, shimmerSpeed, turn
     let last = 0
     let onscreen = false
     let visible = typeof document === 'undefined' || !document.hidden
+    // True for ~180ms after the last scroll event — the tick skips the sim
+    // while this is set (unless a tone is driving), see the cap logic (P1-4).
+    let scrolling = false
+    let scrollTimer = 0
 
     const tick = (now) => {
       raf = requestAnimationFrame(tick)
       const s = simRef.current
       if (!s) return
+      const tr = transitionRef.current
+      const toneActive = !!activeToneRef.current || !!(tr && tr.active)
+      // Skip the sim while the page is actively scrolling, unless a tone is
+      // driving the plate — hand the GPU to the compositor during scroll (P1-4).
+      if (scrolling && !toneActive) { last = now; return }
+      // Frame-rate cap: 60fps when a tone drives it, ~24fps on the idle plate.
+      // The idle plate still shimmers, so throttle rather than fully stop (P1-4).
+      const minDelta = toneActive ? (1000 / 60 - 1) : (1000 / 24 - 1)
+      if (last && now - last < minDelta) return
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016)
       last = now
       const reduce = prefersReducedMotion()
@@ -301,7 +314,6 @@ export default function ChladniTones({ onFailure, shimmerAmp, shimmerSpeed, turn
       look.dissolveOn = 0
       look.dissolveProgress = 0
       look.dissolveJitter = reduce ? 0 : DISSOLVE_JITTER
-      const tr = transitionRef.current
       if (tr && tr.active) runTransition(tr, s, dt)
 
       // —— Idle shimmer envelope: fade in over SHIMMER_FADE_IN, out over SHIMMER_FADE_OUT (linear, so durations
@@ -351,8 +363,18 @@ export default function ChladniTones({ onFailure, shimmerAmp, shimmerSpeed, turn
     }
     document.addEventListener('visibilitychange', onVis)
 
+    // Scroll gate (P1-4): mark `scrolling` for ~180ms after each scroll event.
+    const onScroll = () => {
+      scrolling = true
+      clearTimeout(scrollTimer)
+      scrollTimer = setTimeout(() => { scrolling = false }, 180)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+
     return () => {
       document.removeEventListener('visibilitychange', onVis)
+      window.removeEventListener('scroll', onScroll)
+      clearTimeout(scrollTimer)
       io.disconnect()
       if (raf) cancelAnimationFrame(raf)
       raf = 0

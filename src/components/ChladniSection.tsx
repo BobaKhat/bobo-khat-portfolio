@@ -154,6 +154,34 @@ export default function ChladniSection() {
     return () => io.disconnect();
   }, [eligible]);
 
+  // P0-3: warm the Chladni chunk during idle time after load, so the 662 KB
+  // three.js import (+ first shader compile) happens off the scroll path
+  // instead of landing in a frame mid-scroll when the section nears the
+  // viewport. Desktop/tablet only (gated on `eligible`); the later gate-2/3
+  // imports then resolve from cache. Purely a prefetch — it doesn't render.
+  useEffect(() => {
+    if (!eligible) return;
+    let idleId: number | undefined;
+    const preload = () => {
+      import("@/vendor/chladni/portfolio/ChladniTones.jsx").catch(() => {});
+    };
+    const hasIdle = typeof window.requestIdleCallback === "function";
+    const schedule = () => {
+      idleId = hasIdle
+        ? window.requestIdleCallback(preload, { timeout: 3000 })
+        : window.setTimeout(preload, 1500);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
+    return () => {
+      window.removeEventListener("load", schedule);
+      if (idleId != null) {
+        if (hasIdle) window.cancelIdleCallback(idleId);
+        else clearTimeout(idleId);
+      }
+    };
+  }, [eligible]);
+
   // Gate 3: capability probe. Imports the module ourselves (same specifier
   // next/dynamic uses below, so webpack dedupes it to one chunk/request)
   // purely to call canRunChladni() before committing to render anything.

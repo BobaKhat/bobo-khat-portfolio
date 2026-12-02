@@ -370,6 +370,10 @@ body {
   z-index: 1;
   background: var(--accent);
   box-shadow: 0 0 6px 0.5px rgba(232, 93, 44, 0.6), 0 0 2px rgba(232, 93, 44, 0.9);
+  /* Base = ON. The reveal flicks it on with a plain opacity fade (P1-6), so
+     both the armed state and the animation only touch opacity — never
+     background/box-shadow, which Lighthouse flags as non-composited. */
+  opacity: 1;
 }
 
 /* Armed: pressed into the surface. The press is the start state, not an
@@ -385,8 +389,7 @@ body {
 .reveal-card[data-revealed="false"]::before { opacity: 1; }
 .reveal-card[data-revealed="false"]::after { opacity: 0; }
 .reveal-card[data-revealed="false"] .reveal-led {
-  background: var(--text-secondary);
-  box-shadow: none;
+  opacity: 0;
 }
 
 /* Revealed: play the key-release once. Keyframes override the static styles
@@ -415,7 +418,7 @@ body {
     animation: reveal-raised-in-flat var(--reveal-duration) linear;
   }
   .reveal-card[data-revealed="true"] .reveal-led {
-    animation: reveal-led-on 1ms linear var(--reveal-led-delay) backwards;
+    animation: reveal-led-fade 200ms linear var(--reveal-led-delay) backwards;
   }
 }
 
@@ -430,23 +433,45 @@ body {
   0% { opacity: 1; }
   35%, 100% { opacity: 0; }
 }
-/* 35–100%: raised shadow fades in, overshooting deeper near the bounce peak
-   (~70%) so it "lands" with the key, then settling to the resting shadow. The
-   box-shadow animates only across this one-shot reveal, not continuously. */
+/* 35–100%: the resting raised shadow (static on ::after) fades straight in.
+   Opacity only — the box-shadow overshoot keyframe was dropped (P1-6) so the
+   reveal never animates box-shadow (a non-composited, per-frame repaint); the
+   transform bounce on .reveal-card still gives the "key lands" pop. */
 @keyframes reveal-raised-in {
-  0%, 35% { opacity: 0; box-shadow: var(--shadow-raised); }
-  70% { opacity: 1; box-shadow: var(--shadow-raised-overshoot); }
-  100% { opacity: 1; box-shadow: var(--shadow-raised); }
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
 }
-/* Opacity-only raise (no shadow overshoot) — used by --no-scale cards. */
+/* Opacity-only raise — used by --no-scale cards (kept identical to the above). */
 @keyframes reveal-raised-in-flat {
   0%, 35% { opacity: 0; }
   100% { opacity: 1; }
 }
-/* 1ms animation at --reveal-led-delay = an instant flick, not a fade. */
-@keyframes reveal-led-on {
-  0% { background: var(--text-secondary); box-shadow: none; }
-  100% { background: var(--accent); box-shadow: 0 0 6px 0.5px rgba(232, 93, 44, 0.6), 0 0 2px rgba(232, 93, 44, 0.9); }
+/* Plain opacity fade-in for the LED (P1-6) — backwards fill holds it off
+   until --reveal-led-delay, then fades on; no background/box-shadow animation. */
+@keyframes reveal-led-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/*
+  ─── Scroll progress fill (widget bar) ─────────────────────────────────
+  Composited transform, driven by a CSS scroll-driven animation where the
+  browser supports it (Chromium 115+, Safari 26+) so the bar costs nothing on
+  the main thread per scroll frame. The JS fallback in ScrollProgress.tsx
+  drives the same transform where scroll() timelines aren't available. (P1-5)
+*/
+.scroll-progress-fill {
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress-fill {
+    animation: progress-grow linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes progress-grow {
+  to { transform: scaleX(1); }
 }
 
 /*
@@ -786,16 +811,31 @@ body {
 */
 .chladni-well {
   background-color: var(--surface);
-  background-image: radial-gradient(var(--dot) 1px, transparent 1.5px);
-  background-size: 24px 24px;
-  background-attachment: fixed;
-  background-position: center;
+  /* The viewport-locked dot grid is painted by a compositor-only fixed
+     pseudo-element (below) and clipped to this well via clip-path — NOT by
+     `background-attachment: fixed`, which forced Chrome to repaint the whole
+     well on every scroll frame (perf review P0-1, the #1 desktop scroll cost).
+     The fixed ::before gets its own composited layer the compositor just
+     translates, so the dots stay viewport-locked and seam-aligned with the
+     page's .dot-grid exactly as before, with zero scroll repaint. clip-path
+     (unlike overflow:hidden) does clip a fixed-position descendant. */
+  clip-path: inset(0 round 1rem);
   /* --shadow-recessed's dark/light split is a single top-left light source
      (correct — matches every other module), so the far edge is deliberately
      muted. The extra inset 0 0 0 1px layer is a faint rim on ALL sides,
      keeping that far edge legible instead of flat without fighting the
      directional cue. */
   box-shadow: var(--shadow-recessed), inset 0 0 0 1px var(--well-rim);
+}
+.chladni-well::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--dot) 1px, transparent 1.5px);
+  background-size: 24px 24px;
+  background-position: center;
 }
 
 /*

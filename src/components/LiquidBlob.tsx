@@ -82,6 +82,7 @@ export function LiquidBlob({ className, style }: { className?: string; style?: C
     sphereRotY: 0,
     sphereRotX: 0,
     sphereVel: 0,
+    rect: null as DOMRect | null, // cached canvas rect (pointer math)
     nodes: [] as NNode[],
     // Trail spine — positions for the chain to follow
     spine: [] as { x: number; y: number }[],
@@ -135,9 +136,28 @@ export function LiquidBlob({ className, style }: { className?: string; style?: C
     const ctx = canvas.getContext("2d")!;
     const s = stateRef.current;
 
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // DPR capped at 2 (1.5 on touch) so the backing store never balloons to 9×
+    // the CSS pixels on a 3× phone (perf review P0-2e).
+    const isTouch = window.matchMedia("(pointer: coarse)").matches;
+    const dprCap = isTouch ? 1.5 : 2;
+
+    // Pre-rendered radial glow sprite, built once, drawn per node with
+    // drawImage — replaces the per-node `shadowBlur` fill (a separate Skia
+    // blur pass per node every frame), matching the old soft halo (P0-2d).
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 32;
+    const gctx = glow.getContext("2d")!;
+    const grad = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    gctx.fillStyle = grad;
+    gctx.fillRect(0, 0, 32, 32);
+
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, dprCap);
       const rect = canvas!.getBoundingClientRect();
+      s.rect = rect; // cached for pointer math (P0-2f) — no getBoundingClientRect per mousemove
       canvas!.width = rect.width * dpr;
       canvas!.height = rect.height * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -157,33 +177,8 @@ export function LiquidBlob({ className, style }: { className?: string; style?: C
         }
       }
     }
-    resize();
-    window.addEventListener("resize", resize);
-    // Re-measure whenever the canvas box actually changes — the card animates
-    // in on scroll (scaled down at first), so a mount-only measure locks in a
-    // wrong size. ResizeObserver catches the settle and any responsive resize.
-    const ro = new ResizeObserver(() => resize());
-    ro.observe(canvas);
 
-    function onMouseMove(e: MouseEvent) {
-      const rect = canvas!.getBoundingClientRect();
-      s.mx = e.clientX - rect.left;
-      s.my = e.clientY - rect.top;
-      s.mouseInDomain =
-        e.clientX >= rect.left && e.clientX <= rect.right &&
-        e.clientY >= rect.top && e.clientY <= rect.bottom;
-    }
-    function onMouseLeave() { s.mouseInDomain = false; }
-    function onMouseDown() { if (s.mouseInDomain) s.isSphere = true; }
-    function onMouseUp() { s.isSphere = false; }
-
-    canvas.addEventListener("mousemove", onMouseMove);
-    canvas.addEventListener("mouseleave", onMouseLeave);
-    canvas.addEventListener("mousedown", onMouseDown);
-    canvas.addEventListener("mouseup", onMouseUp);
-    window.addEventListener("mouseup", onMouseUp); // catch release outside canvas
-
-    function frame() {
+    function stepAndDraw() {
       ctx.clearRect(0, 0, s.w, s.h);
       s.time += 0.012;
 
@@ -203,17 +198,86 @@ export function LiquidBlob({ className, style }: { className?: string; style?: C
         updateSpherePositions(s);
       }
 
-      // Blend and draw
-      drawAll(ctx, s);
+      drawAll(ctx, s, glow);
+    }
 
+    resize();
+    window.addEventListener("resize", resize);
+    // Re-measure whenever the canvas box actually changes — the card animates
+    // in on scroll (scaled down at first), so a mount-only measure locks in a
+    // wrong size. ResizeObserver catches the settle and any responsive resize.
+    const ro = new ResizeObserver(() => {
+      resize();
+      if (reduce) stepAndDraw(); // reduced motion: keep the one static frame correct
+    });
+    ro.observe(canvas);
+
+    // Reduced motion: draw a single static frame and never start the loop
+    // (perf review P0-2b). No pointer interactivity either — it's static.
+    if (reduce) {
+      stepAndDraw();
+      return () => {
+        ro.disconnect();
+        window.removeEventListener("resize", resize);
+      };
+    }
+
+    // Page scroll moves the canvas, so refresh the cached rect on scroll too.
+    const onScroll = () => { s.rect = canvas!.getBoundingClientRect(); };
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    function onMouseMove(e: MouseEvent) {
+      const rect = s.rect || canvas!.getBoundingClientRect();
+      s.mx = e.clientX - rect.left;
+      s.my = e.clientY - rect.top;
+      s.mouseInDomain =
+        e.clientX >= rect.left && e.clientX <= rect.right &&
+        e.clientY >= rect.top && e.clientY <= rect.bottom;
+    }
+    function onMouseLeave() { s.mouseInDomain = false; }
+    function onMouseDown() { if (s.mouseInDomain) s.isSphere = true; }
+    function onMouseUp() { s.isSphere = false; }
+
+    canvas.addEventListener("mousemove", onMouseMove);
+    canvas.addEventListener("mouseleave", onMouseLeave);
+    canvas.addEventListener("mousedown", onMouseDown);
+    canvas.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("mouseup", onMouseUp); // catch release outside canvas
+
+    function frame() {
+      stepAndDraw();
       s.animId = requestAnimationFrame(frame);
     }
-    s.animId = requestAnimationFrame(frame);
+
+    // Loop only while the canvas is on-screen AND the tab is visible
+    // (perf review P0-2a). The old loop ran forever, even scrolled away or in
+    // a hidden tab — the dominant main-thread sink on the page.
+    let onscreen = false;
+    let pageVisible = !document.hidden;
+    const start = () => {
+      if (!s.animId && onscreen && pageVisible) s.animId = requestAnimationFrame(frame);
+    };
+    const stop = () => {
+      if (s.animId) { cancelAnimationFrame(s.animId); s.animId = 0; }
+    };
+    const sync = () => { if (onscreen && pageVisible) start(); else stop(); };
+
+    const io = new IntersectionObserver(([e]) => {
+      onscreen = e.isIntersecting;
+      sync();
+    }, { threshold: 0 });
+    io.observe(canvas);
+
+    const onVis = () => { pageVisible = !document.hidden; sync(); };
+    document.addEventListener("visibilitychange", onVis);
 
     return () => {
-      cancelAnimationFrame(s.animId);
+      stop();
+      io.disconnect();
       ro.disconnect();
+      document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("scroll", onScroll);
       canvas.removeEventListener("mousemove", onMouseMove);
       canvas.removeEventListener("mouseleave", onMouseLeave);
       canvas.removeEventListener("mousedown", onMouseDown);
@@ -395,7 +459,17 @@ function updateSpherePositions(s: any) {
 }
 
 /* ───────── Draw everything ───────── */
-function drawAll(ctx: CanvasRenderingContext2D, s: any) {
+// Number of alpha buckets the connections are quantised into. Each bucket is
+// drawn as ONE Path2D stroke (perf review P0-2c) instead of up to 1,770
+// individual stroke() calls with per-line `rgba(...)` strings. 16 buckets
+// keeps the faint-line gradation visually identical to the per-line alpha.
+const CONNECT_ALPHA_BUCKETS = 16;
+
+function drawAll(
+  ctx: CanvasRenderingContext2D,
+  s: any,
+  glow: HTMLCanvasElement,
+) {
   const nodes = s.nodes as NNode[];
   const sT = s.sphereT;
 
@@ -412,9 +486,17 @@ function drawAll(ctx: CanvasRenderingContext2D, s: any) {
   // Sort by z for depth (back to front)
   drawPts.sort((a, b) => a.z - b.z);
 
-  // Draw connections
   ctx.save();
   ctx.lineCap = "round";
+
+  // ── Connections — bucket every eligible pair by its alpha, then stroke each
+  // bucket once. lineWidth is constant for the whole frame (depends only on
+  // sT), so one lineWidth + white strokeStyle + per-bucket globalAlpha
+  // reproduces the per-line rgba alpha.
+  const B = CONNECT_ALPHA_BUCKETS;
+  const buckets: (Path2D | null)[] = new Array(B).fill(null);
+  const maxDist = lerp(CONNECT_DIST, SPHERE_CONNECT_DIST, sT);
+  const lineW = lerp(0.8, 0.6, sT);
 
   for (let i = 0; i < drawPts.length; i++) {
     for (let j = i + 1; j < drawPts.length; j++) {
@@ -423,30 +505,38 @@ function drawAll(ctx: CanvasRenderingContext2D, s: any) {
       const dx = a.x - b.x;
       const dy = a.y - b.y;
       const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist >= maxDist) continue;
 
-      // In sphere mode, much longer connect distance for more wiring
-      const maxDist = lerp(CONNECT_DIST, SPHERE_CONNECT_DIST, sT);
+      // Depth-based alpha: connections to "back" nodes are dimmer
+      const depthAlpha = sT > 0.01
+        ? Math.min(1, lerp(1, (1 - Math.max(0, Math.min(1, (Math.max(a.z, b.z) + SPHERE_RADIUS) / (2 * SPHERE_RADIUS)))) * 0.7 + 0.3, sT))
+        : 1;
+      const alpha = (1 - dist / maxDist) * lerp(0.4, 0.55, sT) * depthAlpha;
 
-      if (dist < maxDist) {
-        // Depth-based alpha: connections to "back" nodes are dimmer
-        const depthAlpha = sT > 0.01
-          ? Math.min(1, lerp(1, (1 - Math.max(0, Math.min(1, (Math.max(a.z, b.z) + SPHERE_RADIUS) / (2 * SPHERE_RADIUS)))) * 0.7 + 0.3, sT))
-          : 1;
-        const alpha = (1 - dist / maxDist) * lerp(0.4, 0.55, sT) * depthAlpha;
-
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
-        ctx.strokeStyle = `rgba(255,255,255,${alpha})`;
-        ctx.lineWidth = lerp(0.8, 0.6, sT);
-        ctx.stroke();
-      }
+      let bi = (alpha * B) | 0;
+      if (bi >= B) bi = B - 1;
+      else if (bi < 0) bi = 0;
+      let p = buckets[bi];
+      if (!p) { p = buckets[bi] = new Path2D(); }
+      p.moveTo(a.x, a.y);
+      p.lineTo(b.x, b.y);
     }
   }
 
-  // Draw nodes (back to front)
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = lineW;
+  for (let k = 0; k < B; k++) {
+    const p = buckets[k];
+    if (!p) continue;
+    ctx.globalAlpha = (k + 0.5) / B;
+    ctx.stroke(p);
+  }
+  ctx.globalAlpha = 1;
+
+  // ── Nodes (back to front) — a soft halo from the pre-rendered glow sprite
+  // (at the old shadow's 0.5·alpha) plus a crisp core, matching the old
+  // shadowBlur fill without a per-node blur pass.
   for (const pt of drawPts) {
-    // Depth scaling for 3D effect
     const depthScale = sT > 0.01
       ? lerp(1, 0.5 + 0.8 * ((pt.z + SPHERE_RADIUS) / (2 * SPHERE_RADIUS)), sT)
       : 1;
@@ -455,14 +545,18 @@ function drawAll(ctx: CanvasRenderingContext2D, s: any) {
       : 1;
 
     const r = NODE_RADIUS * depthScale;
+    // Glow footprint 4·r → radius 2·r, matching the old `shadowBlur = 6·scale`.
+    const g = r * 4;
+    ctx.globalAlpha = 0.5 * depthAlpha;
+    ctx.drawImage(glow, pt.x - g / 2, pt.y - g / 2, g, g);
 
+    ctx.globalAlpha = depthAlpha;
     ctx.beginPath();
     ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-    ctx.fillStyle = `rgba(255,255,255,${depthAlpha})`;
-    ctx.shadowColor = `rgba(255,255,255,${0.5 * depthAlpha})`;
-    ctx.shadowBlur = 6 * depthScale;
+    ctx.fillStyle = "#fff";
     ctx.fill();
   }
+  ctx.globalAlpha = 1;
 
   ctx.restore();
 }

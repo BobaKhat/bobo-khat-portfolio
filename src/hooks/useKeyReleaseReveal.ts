@@ -39,25 +39,25 @@ export function useKeyReleaseReveal<T extends HTMLElement>(enabled = true) {
     let first = true;
     let timer: number | undefined;
 
+    // Reveal ONCE (perf review P1-6): the first time the card crosses into
+    // view it pops, then we disconnect and never re-arm. The old behaviour
+    // reset to "false" on exit and replayed the reveal on every re-entry,
+    // which re-ran the pseudo-element animations and churned composited
+    // layers on every scroll past the card.
     const observer = new IntersectionObserver(
       (entries) => {
-        const inView = entries[0].isIntersecting;
-        window.clearTimeout(timer);
-        if (inView) {
-          // In view on first load → a short beat before the pop. Any later
-          // re-entry (after scrolling away) replays immediately.
-          if (first) {
-            timer = window.setTimeout(() => {
-              el.dataset.revealed = "true";
-            }, 150);
-          } else {
+        if (!entries[entries.length - 1].isIntersecting) return;
+        // In view on first load → a short beat before the pop; if it's only
+        // reached by scrolling to it, reveal immediately.
+        if (first) {
+          timer = window.setTimeout(() => {
             el.dataset.revealed = "true";
-          }
+          }, 150);
         } else {
-          // Left the viewport — re-arm so scrolling back to it replays.
-          el.dataset.revealed = "false";
+          el.dataset.revealed = "true";
         }
         first = false;
+        observer.disconnect();
       },
       // Top edge ~10% into the viewport.
       { rootMargin: "0px 0px -10% 0px", threshold: 0 },

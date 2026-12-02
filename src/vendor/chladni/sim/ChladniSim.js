@@ -69,7 +69,12 @@ function probeWebGL() {
     const c = document.createElement('canvas')
     const gl = c.getContext('webgl2') || c.getContext('webgl') || c.getContext('experimental-webgl')
     if (!gl) return { ua: navigator?.userAgent, webgl: 'none', gpu: '(no WebGL context)', extColorBufferFloat: false, extColorBufferHalfFloat: false, oesTextureFloatLinear: false }
-    return readDiag(gl)
+    const diag = readDiag(gl)
+    // Release this throwaway probe context immediately (perf review P0-3) —
+    // canRunChladni() calls this before the real sim mounts, and a leaked
+    // context counts against the browser's live-WebGL-context limit.
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return diag
   } catch (e) {
     return { ua: navigator?.userAgent, webgl: 'none', gpu: String(e), extColorBufferFloat: false, extColorBufferHalfFloat: false, oesTextureFloatLinear: false }
   }
@@ -88,7 +93,11 @@ export class ChladniSim {
     let renderer
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: true,
+        // antialias:false — all scene rendering goes through the EffectComposer's
+        // render targets (which do the real AA), so default-framebuffer MSAA only
+        // multisampled the final full-screen quad (no geometric edges) and just
+        // wasted backbuffer memory + a resolve every frame (perf review P1-4).
+        antialias: false,
         // alpha:true ONLY in true-transparent mode (the host surface shows through); premultipliedAlpha is
         // three's default and what the transparent composite outputs. Default/matte/music keep alpha:false,
         // so their drawing buffer is opaque and byte-identical to before.
@@ -109,8 +118,16 @@ export class ChladniSim {
       return
     }
     this.failed = false
-    const pr = Math.min(window.devicePixelRatio, 2)
+    // Pixel ratio capped at 1.25 for the renderer AND the composer (pr is passed
+    // to composer.setPixelRatio below) — the figure is a soft particle field, so
+    // 1.25 is visually indistinguishable from 2 while cutting GPU memory (101 →
+    // ~25–40 MB) and per-frame GPU time (perf review P1-4).
+    const pr = Math.min(window.devicePixelRatio, 1.25)
     renderer.setPixelRatio(pr)
+    // Production: skip three's synchronous shader-error check (getProgramParameter
+    // round-trips) on every program (perf review P0-3). Dev keeps it on so the
+    // onShaderError graceful-fallback path above still fires while developing.
+    renderer.debug.checkShaderErrors = process.env.NODE_ENV !== 'production'
 
     // NO tone mapping — but no longer because nothing overflows. A loud track's emissive + rim +
     // airborne terms DO push grains past 1.0; that overflow is handled by the highlight knee at the
@@ -552,6 +569,13 @@ export class ChladniSim {
 
     renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;'
     host.appendChild(renderer.domElement)
+
+    // Pre-compile the scene's programs off the scroll path (perf review P0-3):
+    // the loop only starts once the plate scrolls into view (IntersectionObserver
+    // in the wrapper), so warming the shader cache here moves the first-frame
+    // compile/link out of the mid-scroll frame that used to land it. Fire-and-
+    // forget — if it hasn't finished by the first render, three compiles as before.
+    renderer.compileAsync?.(scene, camera)?.catch(() => {})
 
     const resize = () => {
       const w = host.clientWidth
