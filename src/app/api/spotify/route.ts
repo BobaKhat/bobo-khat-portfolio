@@ -10,8 +10,15 @@ import { NextResponse } from "next/server";
   { isPlaying: false } so the widget never breaks or throws a 500.
 */
 
-// Never cache — the response reflects live playback state.
+// Runs per request (live playback), but the response is cacheable at the CDN
+// edge for 15s with a 30s stale-while-revalidate window (perf review P3-13),
+// so bursts of visitors/polls collapse onto one upstream call instead of each
+// hitting Spotify. Applied to every response via `json()` below.
 export const dynamic = "force-dynamic";
+const CACHE_HEADERS = {
+  "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30",
+};
+const json = (body: unknown) => NextResponse.json(body, { headers: CACHE_HEADERS });
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const CURRENTLY_PLAYING_ENDPOINT =
@@ -69,7 +76,9 @@ function normalizeTrack(
     isCurrentlyPlaying,
     track: track.name,
     artist: (track.artists ?? []).map((a) => a.name).join(", "),
-    albumArt: track.album?.images?.[0]?.url ?? null,
+    // images[0] is 640px; the widget shows it at 40px, so request the 300px
+    // variant (images[1]) and fall back to the largest (perf review P2-7).
+    albumArt: track.album?.images?.[1]?.url ?? track.album?.images?.[0]?.url ?? null,
     progressMs,
     durationMs: track.duration_ms ?? 0,
     trackUrl: track.external_urls?.spotify ?? null,
@@ -82,15 +91,15 @@ async function getRecentlyPlayed(accessToken: string) {
     cache: "no-store",
   });
 
-  if (!res.ok) return NextResponse.json(NOT_PLAYING);
+  if (!res.ok) return json(NOT_PLAYING);
 
   const data = (await res.json()) as {
     items?: { track?: SpotifyTrack }[];
   };
   const track = data.items?.[0]?.track;
-  if (!track) return NextResponse.json(NOT_PLAYING);
+  if (!track) return json(NOT_PLAYING);
 
-  return NextResponse.json(
+  return json(
     normalizeTrack(track, { isCurrentlyPlaying: false, progressMs: 0 })
   );
 }
@@ -101,7 +110,7 @@ export async function GET() {
       process.env;
 
     if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REFRESH_TOKEN) {
-      return NextResponse.json(NOT_PLAYING);
+      return json(NOT_PLAYING);
     }
 
     const accessToken = await getAccessToken(
@@ -109,7 +118,7 @@ export async function GET() {
       SPOTIFY_CLIENT_SECRET,
       SPOTIFY_REFRESH_TOKEN
     );
-    if (!accessToken) return NextResponse.json(NOT_PLAYING);
+    if (!accessToken) return json(NOT_PLAYING);
 
     const res = await fetch(CURRENTLY_PLAYING_ENDPOINT, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -121,7 +130,7 @@ export async function GET() {
       return getRecentlyPlayed(accessToken);
     }
 
-    if (!res.ok) return NextResponse.json(NOT_PLAYING);
+    if (!res.ok) return json(NOT_PLAYING);
 
     const data = (await res.json()) as {
       item?: SpotifyTrack | null;
@@ -134,13 +143,13 @@ export async function GET() {
       return getRecentlyPlayed(accessToken);
     }
 
-    return NextResponse.json(
+    return json(
       normalizeTrack(data.item, {
         isCurrentlyPlaying: data.is_playing ?? true,
         progressMs: data.progress_ms ?? 0,
       })
     );
   } catch {
-    return NextResponse.json(NOT_PLAYING);
+    return json(NOT_PLAYING);
   }
 }

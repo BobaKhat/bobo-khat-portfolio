@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import ArrowGlyph from "./ArrowGlyph";
 import { SpotlightOverlay, SpotlightCaption } from "./Spotlight";
 import { useKeyReleaseReveal } from "@/hooks/useKeyReleaseReveal";
@@ -59,16 +60,16 @@ export default function LabCard({ previews }: { previews: string[] }) {
           {previews.map((src, i) => (
             <div
               key={src}
-              className={`aspect-[4/3] overflow-hidden rounded-xl ${
+              className={`relative aspect-[4/3] overflow-hidden rounded-xl ${
                 i >= 2 ? "md:max-[1199px]:hidden" : ""
               }`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={src}
                 alt="Visual experiment preview"
-                className="h-full w-full object-cover"
-                loading="lazy"
+                fill
+                sizes="(max-width: 768px) 50vw, (max-width: 1200px) 25vw, 180px"
+                className="object-cover"
               />
             </div>
           ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useKeyReleaseReveal } from "@/hooks/useKeyReleaseReveal";
 
 /*
@@ -57,12 +58,13 @@ export default function MeetDesigner({ className = "" }: { className?: string })
             hikes, exploring the city, music festivals, and meeting new people.
           </p>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
+        <Image
           src="/images/bobo-portrait.jpg"
           alt="Bobo Khat"
+          width={240}
+          height={240}
+          sizes="240px"
           className="order-first mx-auto h-48 w-48 shrink-0 rounded-full object-cover object-[50%_18%] shadow-[var(--shadow-raised-sm)] md:order-none md:mx-0 min-[1200px]:h-60 min-[1200px]:w-60"
-          loading="lazy"
         />
       </div>
     </div>

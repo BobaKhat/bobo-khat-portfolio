@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import ArrowGlyph from "./ArrowGlyph";
 import { SpotlightOverlay, SpotlightCaption } from "./Spotlight";
 import { useKeyReleaseReveal } from "@/hooks/useKeyReleaseReveal";
@@ -49,6 +50,31 @@ export default function ProjectCard({
   // Scroll-triggered key-release reveal. The ref is only attached to the card
   // when `reveal` is set, so other cards are untouched.
   const revealRef = useKeyReleaseReveal<HTMLDivElement>(reveal);
+
+  // Autoplay card video: load + play ONLY when near the viewport (perf review
+  // P2-8). preload="none" with no src/autoPlay attribute means nothing
+  // downloads on page load; the IntersectionObserver sets src + play() within
+  // 300px of the viewport and pauses when it leaves. A poster frame holds the
+  // slot until the video is ready.
+  const autoVideoRef = useRef<HTMLVideoElement>(null);
+  const poster = video ? video.replace(/\.mp4$/, "-poster.jpg") : undefined;
+  useEffect(() => {
+    const v = autoVideoRef.current;
+    if (!v || !video) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) {
+          if (!v.src) v.src = video;
+          v.play().catch(() => {});
+        } else {
+          v.pause();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, [video]);
 
   // Hover-to-play for `hoverVideo`: play on card enter, reset on leave.
   const hoverVideoRef = useRef<HTMLVideoElement>(null);
@@ -135,12 +161,12 @@ export default function ProjectCard({
           {video ? (
             // eslint-disable-next-line jsx-a11y/media-has-caption
             <video
-              src={video}
-              autoPlay
+              ref={autoVideoRef}
+              poster={poster}
               loop
               muted
               playsInline
-              preload="metadata"
+              preload="none"
               className={
                 videoScale != null
                   ? "h-full w-auto object-contain"
@@ -160,12 +186,12 @@ export default function ProjectCard({
             />
           ) : image ? (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
+              <Image
                 src={image}
                 alt={`${title} — ${subtitle}`}
-                className="h-full w-full object-cover"
-                loading="lazy"
+                fill
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
+                className="object-cover"
               />
               {hoverVideo && (
                 // eslint-disable-next-line jsx-a11y/media-has-caption

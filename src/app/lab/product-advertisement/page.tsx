@@ -43,7 +43,11 @@ export default function ProductAdvertisementPage() {
             src={src}
             alt={`Product advertisement slide ${i + 1}`}
             className="block w-full"
-            loading={i === 0 ? "eager" : "lazy"}
+            // All lazy: an eager first slide made React Float hoist a
+            // <link rel="preload" as="image"> for the raw 4.29 MB phone-1.png
+            // onto the HOMEPAGE (which prefetches this route), defeating the
+            // homepage's next/image optimization (perf review P2-7).
+            loading="lazy"
           />
         ))}
       </div>

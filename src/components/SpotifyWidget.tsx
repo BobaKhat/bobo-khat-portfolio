@@ -47,11 +47,15 @@ export default function SpotifyWidget() {
   const [displayedProgress, setDisplayedProgress] = useState(0);
   const lastFetchRef = useRef(0);
 
-  // Poll the API on mount + every 30s.
+  // Poll the API on mount + every 30s — but only while the tab is visible
+  // (perf review P3-13). Polling stops when the tab is hidden and resumes with
+  // a fresh fetch when it becomes visible again.
   useEffect(() => {
     let cancelled = false;
+    let id: ReturnType<typeof setInterval> | undefined;
 
     async function load() {
+      if (document.hidden) return;
       try {
         const res = await fetch("/api/spotify");
         const json = (await res.json()) as NowPlaying;
@@ -64,11 +68,26 @@ export default function SpotifyWidget() {
       }
     }
 
-    load();
-    const id = setInterval(load, POLL_MS);
+    function start() {
+      load();
+      clearInterval(id);
+      id = setInterval(load, POLL_MS);
+    }
+    function stop() {
+      clearInterval(id);
+      id = undefined;
+    }
+    function onVisibility() {
+      if (document.hidden) stop();
+      else start();
+    }
+
+    start();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       cancelled = true;
       clearInterval(id);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -81,6 +100,8 @@ export default function SpotifyWidget() {
     const duration = data.durationMs ?? 0;
 
     const id = setInterval(() => {
+      // Don't tick (or re-render) while the tab is hidden (perf review P3-13).
+      if (document.hidden) return;
       const elapsed = Date.now() - lastFetchRef.current;
       setDisplayedProgress(Math.min(base + elapsed, duration));
     }, 1_000);
