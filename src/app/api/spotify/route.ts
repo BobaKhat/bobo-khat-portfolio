@@ -10,20 +10,25 @@ import { NextResponse } from "next/server";
   { isPlaying: false } so the widget never breaks or throws a 500.
 */
 
-// Runs per request (live playback); successful responses are edge-cacheable
-// for 15s with a 30s stale-while-revalidate window (perf review P3-13) so
-// bursts of visitors/polls collapse onto one upstream call.
+// Runs per request (live playback); responses are edge-cacheable so bursts of
+// visitors/polls collapse onto one upstream call (perf review P3-13). Caching
+// the fallback too is deliberate: it throttles the Spotify calls so a
+// transient 429/5xx can't be sustained by every widget poll hammering the
+// origin during an outage (which is exactly what breaks "Last played").
 export const dynamic = "force-dynamic";
-// Successful now-playing/last-played responses are edge-cacheable for 15s
-// (P3-13). The NOT_PLAYING fallback is NEVER cached — otherwise a transient
-// auth hiccup gets pinned at the edge for up to ~45s and, once credentials are
-// fixed, the widget would keep showing "Nothing playing" until the cache ages out.
+// Successful now-playing/last-played: short fresh window + a long
+// stale-while-revalidate so the last known track keeps showing through a brief
+// upstream blip instead of snapping to "Nothing playing".
 const trackJson = (body: unknown) =>
   NextResponse.json(body, {
-    headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" },
+    headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=300" },
   });
+// Fallback: cached ~30s. Long enough to throttle Spotify during an outage,
+// short enough that the widget recovers promptly once upstream is healthy.
 const notPlaying = () =>
-  NextResponse.json({ isPlaying: false }, { headers: { "Cache-Control": "no-store" } });
+  NextResponse.json({ isPlaying: false }, {
+    headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
+  });
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const CURRENTLY_PLAYING_ENDPOINT =
@@ -105,7 +110,9 @@ async function getRecentlyPlayed(accessToken: string) {
   });
 
   if (!res.ok) {
-    console.error(`[spotify] recently-played failed: ${res.status}`);
+    console.error(
+      `[spotify] recently-played failed: ${res.status} retry-after=${res.headers.get("retry-after") ?? "-"}`,
+    );
     return notPlaying();
   }
 
