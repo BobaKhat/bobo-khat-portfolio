@@ -18,6 +18,8 @@ import type { CSSProperties } from "react";
 type NowPlaying = {
   isPlaying: boolean;
   isCurrentlyPlaying?: boolean;
+  /** The server-chosen "On repeat" fallback (Spotify unreachable / non-prod). */
+  isFallback?: boolean;
   track?: string;
   artist?: string;
   albumArt?: string | null;
@@ -180,7 +182,7 @@ export default function SpotifyWidget() {
               className="h-1 w-1 rounded-full bg-accent"
               aria-hidden="true"
             />
-            Last played
+            {data.isFallback ? "On repeat" : "Last played"}
           </span>
         )}
       </div>
@@ -194,7 +196,13 @@ export default function SpotifyWidget() {
       <div
         className="relative ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-module shadow-[var(--shadow-raised-sm)]"
         role="img"
-        aria-label={isLive ? `${timeLabel} elapsed` : "Last played"}
+        aria-label={
+          isLive
+            ? `${timeLabel} elapsed`
+            : data.isFallback
+              ? "On repeat"
+              : "Last played"
+        }
       >
         {/* Recessed track carrying the conic progress collar */}
         <div

@@ -6,29 +6,53 @@ import { NextResponse } from "next/server";
   Reads credentials from env (see CLAUDE.md — Environment Variables). Refreshes
   an access token via the refresh-token grant, then reads the currently-playing
   track; when nothing is playing it falls back to the most recently played
-  track (flagged isCurrentlyPlaying:false). Any failure resolves to
-  { isPlaying: false } so the widget never breaks or throws a 500.
+  track (flagged isCurrentlyPlaying:false). On any failure — or outside
+  production (see the gate in GET) — it serves FALLBACK_TRACK, labeled
+  "On repeat", so the widget never shows an empty state.
 */
+
+// —— The "On repeat" fallback. Shown when Spotify is unreachable / rate-limited
+// with nothing cached, AND returned as the mock outside production (so dev /
+// preview / test browsers never touch the live token — see GET). Change the
+// track here; it's the single source of truth. albumArt is a LOCAL file so the
+// fallback never depends on Spotify's image CDN either.
+const FALLBACK_TRACK = {
+  track: "Not Even Love",
+  artist: "Seven Lions, ILLENIUM, ÁSDÍS",
+  albumArt: "/images/spotify-fallback.jpg",
+  trackUrl: "https://open.spotify.com/track/65s9dLrylbHp60IYIcUZEz",
+};
 
 // Runs per request (live playback); responses are edge-cacheable so bursts of
 // visitors/polls collapse onto one upstream call (perf review P3-13). Caching
 // the fallback too is deliberate: it throttles the Spotify calls so a
 // transient 429/5xx can't be sustained by every widget poll hammering the
-// origin during an outage (which is exactly what breaks "Last played").
+// origin during an outage.
 export const dynamic = "force-dynamic";
 // Successful now-playing/last-played: short fresh window + a long
-// stale-while-revalidate so the last known track keeps showing through a brief
-// upstream blip instead of snapping to "Nothing playing".
+// stale-while-revalidate so the last known REAL track keeps showing through a
+// brief upstream blip before the fallback takes over.
 const trackJson = (body: unknown) =>
   NextResponse.json(body, {
     headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=300" },
   });
-// Fallback: cached ~30s. Long enough to throttle Spotify during an outage,
-// short enough that the widget recovers promptly once upstream is healthy.
-const notPlaying = () =>
-  NextResponse.json({ isPlaying: false }, {
-    headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" },
-  });
+// Fallback response, cached ~30s: throttles Spotify during an outage, and
+// recovers promptly once upstream is healthy / a real track is cached again.
+const fallbackResponse = () =>
+  NextResponse.json(
+    {
+      isPlaying: true,
+      isCurrentlyPlaying: false,
+      isFallback: true,
+      track: FALLBACK_TRACK.track,
+      artist: FALLBACK_TRACK.artist,
+      albumArt: FALLBACK_TRACK.albumArt,
+      progressMs: 0,
+      durationMs: 0,
+      trackUrl: FALLBACK_TRACK.trackUrl,
+    },
+    { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" } },
+  );
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const CURRENTLY_PLAYING_ENDPOINT =
@@ -113,14 +137,14 @@ async function getRecentlyPlayed(accessToken: string) {
     console.error(
       `[spotify] recently-played failed: ${res.status} retry-after=${res.headers.get("retry-after") ?? "-"}`,
     );
-    return notPlaying();
+    return fallbackResponse();
   }
 
   const data = (await res.json()) as {
     items?: { track?: SpotifyTrack }[];
   };
   const track = data.items?.[0]?.track;
-  if (!track) return notPlaying();
+  if (!track) return fallbackResponse();
 
   return trackJson(
     normalizeTrack(track, { isCurrentlyPlaying: false, progressMs: 0 })
@@ -128,12 +152,19 @@ async function getRecentlyPlayed(accessToken: string) {
 }
 
 export async function GET() {
+  // Only call Spotify from production (or when SPOTIFY_LIVE=1 is set locally).
+  // Local dev and preview deployments return the fallback track instead, so
+  // they never share the production token's rate limit.
+  const live =
+    process.env.VERCEL_ENV === "production" || process.env.SPOTIFY_LIVE === "1";
+  if (!live) return fallbackResponse();
+
   try {
     const { SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, SPOTIFY_REFRESH_TOKEN } =
       process.env;
 
     if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REFRESH_TOKEN) {
-      return notPlaying();
+      return fallbackResponse();
     }
 
     const accessToken = await getAccessToken(
@@ -141,7 +172,7 @@ export async function GET() {
       SPOTIFY_CLIENT_SECRET,
       SPOTIFY_REFRESH_TOKEN
     );
-    if (!accessToken) return notPlaying();
+    if (!accessToken) return fallbackResponse();
 
     const res = await fetch(CURRENTLY_PLAYING_ENDPOINT, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -155,7 +186,7 @@ export async function GET() {
 
     if (!res.ok) {
       console.error(`[spotify] currently-playing failed: ${res.status}`);
-      return notPlaying();
+      return fallbackResponse();
     }
 
     const data = (await res.json()) as {
@@ -177,6 +208,6 @@ export async function GET() {
     );
   } catch (e) {
     console.error(`[spotify] route error: ${e instanceof Error ? e.message : String(e)}`);
-    return notPlaying();
+    return fallbackResponse();
   }
 }
