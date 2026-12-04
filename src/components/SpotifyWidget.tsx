@@ -45,6 +45,9 @@ function formatTime(ms: number) {
 export default function SpotifyWidget() {
   const [data, setData] = useState<NowPlaying>({ isPlaying: false });
   const [displayedProgress, setDisplayedProgress] = useState(0);
+  // True until the first /api/spotify response resolves — so we never flash the
+  // idle state (and never show a pause icon) before we know what's playing.
+  const [loading, setLoading] = useState(true);
   const lastFetchRef = useRef(0);
 
   // Poll the API on mount + every 30s — but only while the tab is visible
@@ -65,6 +68,8 @@ export default function SpotifyWidget() {
         setDisplayedProgress(json.progressMs ?? 0);
       } catch {
         // Network hiccup — keep the last good state on screen.
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     }
 
@@ -108,22 +113,27 @@ export default function SpotifyWidget() {
     return () => clearInterval(id);
   }, [data]);
 
-  // Fallback — the "Nothing playing" state.
-  if (!data.isPlaying) {
+  // Loading (first fetch pending) and idle (nothing playing) both show a neutral
+  // music-note glyph — never a pause icon, which read as "playback paused".
+  if (loading || !data.isPlaying) {
     return (
       <div className={CARD}>
         <span className={ART}>
-          {/* pause icon */}
+          {/* music note glyph (neutral) */}
           <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <rect x="1" y="1" width="3" height="8" fill="currentColor" />
-            <rect x="6" y="1" width="3" height="8" fill="currentColor" />
+            <path
+              d="M8 1 3.5 2v4.2a1.6 1.6 0 1 0 1 1.5V3l2.5-.6v2.9a1.6 1.6 0 1 0 1 1.5V1Z"
+              fill="currentColor"
+            />
           </svg>
         </span>
         <div className="flex min-w-0 flex-col items-start gap-0.5 text-left leading-tight">
           <span className="text-xs font-semibold text-text-primary">
-            Nothing playing
+            {loading ? "Spotify" : "Nothing playing"}
           </span>
-          <span className="text-[10px] text-text-secondary">Spotify</span>
+          <span className="text-[10px] text-text-secondary">
+            {loading ? "Loading…" : "Spotify"}
+          </span>
         </div>
       </div>
     );

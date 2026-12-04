@@ -10,23 +10,26 @@ import { NextResponse } from "next/server";
   { isPlaying: false } so the widget never breaks or throws a 500.
 */
 
-// Runs per request (live playback), but the response is cacheable at the CDN
-// edge for 15s with a 30s stale-while-revalidate window (perf review P3-13),
-// so bursts of visitors/polls collapse onto one upstream call instead of each
-// hitting Spotify. Applied to every response via `json()` below.
+// Runs per request (live playback); successful responses are edge-cacheable
+// for 15s with a 30s stale-while-revalidate window (perf review P3-13) so
+// bursts of visitors/polls collapse onto one upstream call.
 export const dynamic = "force-dynamic";
-const CACHE_HEADERS = {
-  "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30",
-};
-const json = (body: unknown) => NextResponse.json(body, { headers: CACHE_HEADERS });
+// Successful now-playing/last-played responses are edge-cacheable for 15s
+// (P3-13). The NOT_PLAYING fallback is NEVER cached — otherwise a transient
+// auth hiccup gets pinned at the edge for up to ~45s and, once credentials are
+// fixed, the widget would keep showing "Nothing playing" until the cache ages out.
+const trackJson = (body: unknown) =>
+  NextResponse.json(body, {
+    headers: { "Cache-Control": "public, s-maxage=15, stale-while-revalidate=30" },
+  });
+const notPlaying = () =>
+  NextResponse.json({ isPlaying: false }, { headers: { "Cache-Control": "no-store" } });
 
 const TOKEN_ENDPOINT = "https://accounts.spotify.com/api/token";
 const CURRENTLY_PLAYING_ENDPOINT =
   "https://api.spotify.com/v1/me/player/currently-playing";
 const RECENTLY_PLAYED_ENDPOINT =
   "https://api.spotify.com/v1/me/player/recently-played?limit=1";
-
-const NOT_PLAYING = { isPlaying: false } as const;
 
 type SpotifyArtist = { name: string };
 type SpotifyImage = { url: string };
@@ -58,7 +61,17 @@ async function getAccessToken(
     cache: "no-store",
   });
 
-  if (!res.ok) return null;
+  if (!res.ok) {
+    // Diagnostic (console.error survives `removeConsole`): surface Spotify's
+    // non-secret error code so the token-refresh failure isn't swallowed. No
+    // credentials are logged. invalid_client → bad client id/secret;
+    // invalid_grant → the refresh token is expired/revoked.
+    const err = await res.json().catch(() => ({}));
+    console.error(
+      `[spotify] token refresh failed: ${res.status} ${(err as { error?: string }).error ?? ""}`,
+    );
+    return null;
+  }
 
   const data = (await res.json()) as { access_token?: string };
   return data.access_token ?? null;
@@ -91,15 +104,18 @@ async function getRecentlyPlayed(accessToken: string) {
     cache: "no-store",
   });
 
-  if (!res.ok) return json(NOT_PLAYING);
+  if (!res.ok) {
+    console.error(`[spotify] recently-played failed: ${res.status}`);
+    return notPlaying();
+  }
 
   const data = (await res.json()) as {
     items?: { track?: SpotifyTrack }[];
   };
   const track = data.items?.[0]?.track;
-  if (!track) return json(NOT_PLAYING);
+  if (!track) return notPlaying();
 
-  return json(
+  return trackJson(
     normalizeTrack(track, { isCurrentlyPlaying: false, progressMs: 0 })
   );
 }
@@ -110,7 +126,7 @@ export async function GET() {
       process.env;
 
     if (!SPOTIFY_CLIENT_ID || !SPOTIFY_CLIENT_SECRET || !SPOTIFY_REFRESH_TOKEN) {
-      return json(NOT_PLAYING);
+      return notPlaying();
     }
 
     const accessToken = await getAccessToken(
@@ -118,7 +134,7 @@ export async function GET() {
       SPOTIFY_CLIENT_SECRET,
       SPOTIFY_REFRESH_TOKEN
     );
-    if (!accessToken) return json(NOT_PLAYING);
+    if (!accessToken) return notPlaying();
 
     const res = await fetch(CURRENTLY_PLAYING_ENDPOINT, {
       headers: { Authorization: `Bearer ${accessToken}` },
@@ -130,7 +146,10 @@ export async function GET() {
       return getRecentlyPlayed(accessToken);
     }
 
-    if (!res.ok) return json(NOT_PLAYING);
+    if (!res.ok) {
+      console.error(`[spotify] currently-playing failed: ${res.status}`);
+      return notPlaying();
+    }
 
     const data = (await res.json()) as {
       item?: SpotifyTrack | null;
@@ -143,13 +162,14 @@ export async function GET() {
       return getRecentlyPlayed(accessToken);
     }
 
-    return json(
+    return trackJson(
       normalizeTrack(data.item, {
         isCurrentlyPlaying: data.is_playing ?? true,
         progressMs: data.progress_ms ?? 0,
       })
     );
-  } catch {
-    return json(NOT_PLAYING);
+  } catch (e) {
+    console.error(`[spotify] route error: ${e instanceof Error ? e.message : String(e)}`);
+    return notPlaying();
   }
 }
