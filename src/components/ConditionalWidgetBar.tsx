@@ -5,6 +5,7 @@ import WidgetBar from "./WidgetBar";
 
 export default function ConditionalWidgetBar() {
   const pathname = usePathname();
-  if (pathname?.startsWith("/work/")) return null;
+  // Hide the widget bar on case studies and on the print-only /deck route.
+  if (pathname?.startsWith("/work/") || pathname?.startsWith("/deck")) return null;
   return <WidgetBar />;
 }

@@ -1,0 +1,165 @@
+/*
+  Print-only portfolio deck. Fixed 1920x1080 slides that read as crops of the
+  site: light surface, dotted grid, neomorphic cards. Tokens are defined
+  locally on .deck-root so the deck is always light, regardless of the site's
+  theme toggle. Exported to PDF via scripts/deck-pdf.mjs (one slide = one page).
+*/
+.deck-root {
+  --surface: #f6f6f5;
+  --module: #e4e4e6;
+  --ink: #1a1a1a;
+  --muted: #777777;
+  --border: #d4d4d6;
+  --accent: #e85d2c;
+  --dot: rgba(0, 0, 0, 0.07);
+  --shadow-raised: 5px 5px 10px rgba(0, 0, 0, 0.22),
+    14px 14px 28px rgba(0, 0, 0, 0.08), -6px -6px 15px rgba(255, 255, 255, 0.95),
+    inset 2px 2px 3px rgba(255, 255, 255, 1),
+    inset -2px -2px 4px rgba(0, 0, 0, 0.07);
+  --shadow-sm: 3px 3px 6px rgba(0, 0, 0, 0.22), 8px 8px 15px rgba(0, 0, 0, 0.07),
+    -3px -3px 8px rgba(255, 255, 255, 0.95),
+    inset 1px 1px 1.5px rgba(255, 255, 255, 1),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.07);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text",
+    "Helvetica Neue", Arial, sans-serif;
+
+  background: #d7d6d2;
+  color: var(--ink);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 40px;
+  padding: 40px 0;
+}
+
+.slide {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  flex: none;
+  overflow: hidden;
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--dot) 1.4px, transparent 1.9px);
+  background-size: 28px 28px;
+  background-position: center;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Print: one slide per 1920x1080 page, no margins, backgrounds on. */
+@page {
+  size: 1920px 1080px;
+  margin: 0;
+}
+@media print {
+  .deck-root {
+    background: none;
+    gap: 0;
+    padding: 0;
+    display: block;
+  }
+  .slide {
+    break-after: page;
+    page-break-after: always;
+  }
+  .slide:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+}
+
+/* ─── Shared type ─────────────────────────────────────────────── */
+.eyebrow {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.eyebrow .num {
+  color: var(--accent);
+}
+.display {
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  color: var(--ink);
+}
+.lead {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  color: var(--ink);
+}
+.body {
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+}
+a.link {
+  color: var(--accent);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+/* ─── Panels / cards ──────────────────────────────────────────── */
+.panel {
+  position: relative;
+  background: var(--module);
+  box-shadow: var(--shadow-raised);
+  border-radius: 28px;
+  overflow: hidden;
+  min-height: 0;
+}
+/* The image is absolutely positioned inside the padded panel box, so it never
+   contributes intrinsic height (which would otherwise inflate the flex row
+   past the fixed 1080 slide via min-height:auto). object-fit does the rest. */
+.panel img {
+  position: absolute;
+  top: 26px;
+  left: 26px;
+  width: calc(100% - 52px);
+  height: calc(100% - 52px);
+  display: block;
+  object-fit: contain;
+  border-radius: 14px;
+}
+.panel.cover img {
+  object-fit: cover;
+}
+
+/* ─── Cursor pill (cover) ─────────────────────────────────────── */
+.cursor {
+  position: absolute;
+  display: flex;
+}
+.cursor .pill {
+  position: absolute;
+  top: 48px;
+  left: 44px;
+  padding: 8px 22px;
+  border-radius: 999px;
+  background: var(--module);
+  box-shadow: var(--shadow-sm);
+  font-size: 30px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ─── Metric stat ─────────────────────────────────────────────── */
+.stat .big {
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--accent);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.stat .cap {
+  margin-top: 16px;
+  font-size: 24px;
+  line-height: 1.35;
+  color: var(--muted);
+  max-width: 24ch;
+}
