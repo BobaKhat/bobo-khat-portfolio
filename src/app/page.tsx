@@ -63,7 +63,10 @@ export default function Home() {
         {/* Wrapper hugs the heading so the Design cursor's selection frame
             (shown on hover via :has()) snaps to the heading's box. */}
         <div className="relative z-10 w-fit">
-          <h1 className="t-display max-w-[14ch] text-[clamp(2.5rem,11vw,4rem)] text-text-primary">
+          <h1
+            className="t-display max-w-[14ch] text-[clamp(2.5rem,11vw,4rem)] text-text-primary"
+            style={{ fontWeight: 500 }}
+          >
             Bobo Khat is a Product Designer and Builder
           </h1>
           <HeadingSelection />
