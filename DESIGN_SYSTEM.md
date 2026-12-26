@@ -1,0 +1,281 @@
+# Design System & Interaction Patterns
+
+The single source of truth for how this site looks and feels. New work conforms
+to this; if something here is wrong or limiting, change the doc *and* the code
+together — don't work around it with a one-off.
+
+Legend: ✅ **Current** (already in the codebase) · 🟡 **Proposed** (agreed
+direction, not yet implemented — see [Adoption plan](#adoption-plan)).
+
+---
+
+## 0. The golden rule
+
+**Chrome uses tokens. One-off visuals are their own worlds. The boundary is
+element-level, not component-level.**
+
+- **Chrome** = the site's own furniture: the **icon rail**, **all text**, **all
+  buttons** (including buttons inside cards *and* inside showcase sections),
+  **all cards / containers**, widgets, toggles, links. This *must* use the tokens
+  below — no raw hex, no one-off shadows, no copy-pasted spring values — and all
+  share the same interaction feel (§6).
+- **One-off visuals** = the *depicted content* inside a showcase: a recreation of
+  another product's UI, or a generative/canvas visual. These legitimately carry
+  their own colors and internal logic. Examples: the MyShake alert UI inside
+  `MyShakeAlert`, the dock icons in `AppDock`, the chart in `NetworthChart`, the
+  Orion search state in `SkeletonSearch`, the Chladni **canvas**, `LiquidBlob`.
+
+The split is **per element, not per component.** A showcase component is usually a
+chrome *frame* (card + container + buttons + labels) wrapping a one-off *visual*.
+
+> **Worked example — `ChladniSection`:** the outer card, the recessed well, the
+> plaque, the preset **buttons**, and all labels are **chrome** (tokens +
+> interaction feel). Only the `<canvas>` plate itself is the one-off visual.
+
+When in doubt: is this element the *frame/control* (chrome) or the *depicted
+visual* (one-off)? Frames and controls are always chrome.
+
+---
+
+## 1. Color ✅
+
+All colors are CSS custom properties defined in `src/app/globals.css`, theme-aware
+via `:root` (light, default) and `:root[data-theme="dark"]`.
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `--surface` | `#f6f6f5` | `#1a1a1a` | Page background |
+| `--module` | `#e4e4e6` | `#242424` | Raised cards / keys |
+| `--well` | `#eceae7` | `#1a1a1a` | Recessed insets / screens |
+| `--accent` | `#e85d2c` | `#e85d2c` | Burnt orange — used sparingly |
+| `--accent-rgb` | `232, 93, 44` | `232, 93, 44` | Accent as a triple, for `rgba(var(--accent-rgb), <a>)` glows/washes |
+| `--text-primary` | `#1a1a1a` | `#e8e6e3` | Primary text / high-emphasis icons |
+| `--text-secondary` | `#777777` | `#888888` | Secondary text / default icons |
+| `--border` | `#d4d4d6` | `#333333` | Hairline dividers |
+| `--spotlight` | `#ffffff` | `#000000` | Arrow-hover page wash |
+| `--dot` | `rgba(0,0,0,.07)` | `rgba(255,255,255,.055)` | Dot-grid |
+| `--scrollbar-thumb` | `#c4c4c6` | `#3a3a3a` | Scrollbar |
+
+**Rules**
+- Chrome colors come **only** from these tokens (Tailwind: `bg-surface`,
+  `bg-module`, `text-text-primary`, `text-accent`, etc.).
+- Any accent color with opacity uses `rgba(var(--accent-rgb), <a>)` — **never**
+  spell out `232, 93, 44` again.
+- Icons default to `text-text-secondary`; use `text-text-primary` for emphasis,
+  `text-accent` for the selected/active state.
+
+🟡 **Open question — one-off visual palettes.** The one-off *visuals* share
+recurring untokenized "device" values (`#0a0a0a`, `#080808`, `#313131`, `#fff`)
+and have drifted on success-green (`#35b64d` vs `rgba(52,211,153)`). *If* we want
+them to feel like one family, introduce a small separate palette for the visuals.
+Otherwise, leave each self-contained. (Decision pending.) Note: this concerns the
+*visual content only* — any chrome frame/controls around a visual always use the
+tokens above regardless.
+
+---
+
+## 2. Elevation / Neomorphism ✅
+
+The strongest-systematized pillar. Everything raised or recessed uses a shadow
+token (defined in `globals.css`, theme-matched). **Do not write raw `box-shadow`
+in chrome.**
+
+| Token | Meaning |
+|---|---|
+| `--shadow-raised` | Standard raised module/card |
+| `--shadow-raised-sm` | Compact raised (widgets, keys, buttons) |
+| `--shadow-raised-overshoot` | Momentary "lifted higher" (bounce peak) |
+| `--shadow-recessed` | Sunken well (toggle track, deep insets) |
+| `--shadow-recessed-sm` | Compact recess (pressed keys, small wells) |
+| `--well-rim` | Faint inner rim, layered on recessed wells |
+
+Tailwind usage: `shadow-[var(--shadow-raised-sm)]`, `active:shadow-[var(--shadow-recessed-sm)]`.
+
+**Pattern:** solid container → recessed well → raised keys. A key presses *in*
+(swaps raised → recessed) on `:active`.
+
+**Dynamic exception:** album-color glows (`.song-card`) use
+`rgba(var(--album-rgb), <a>)` set per-render — legitimately not a static token.
+
+---
+
+## 3. Radius
+
+✅ **Current usage:** `rounded-xl` (12px, dominant — keys/controls),
+`rounded-2xl` (16px — cards/modules), `rounded-full` (pills/dots), with magic
+numbers `rounded-[22px]` (×14, the large card radius) and scattered
+`[6px]/[8px]/[10px]/[20px]` for nested insets.
+
+🟡 **Proposed scale** — prefer these, tokenize the card radius:
+
+| Name | Value | Use |
+|---|---|---|
+| control | `rounded-xl` (12px) | Keys, buttons, small controls |
+| module | `rounded-2xl` (16px) | Cards, modules, wells |
+| card-lg | `22px` → **token `--radius-card`** | Large feature cards |
+| pill | `rounded-full` | Pills, dots, switches |
+
+Nested insets may use smaller arbitrary radii to match their parent minus padding.
+
+---
+
+## 4. Typography ✅
+
+Two font tokens, **both currently resolve to the system sans stack**
+(`-apple-system, SF Pro, …`).
+
+> ⚠️ **Naming caveat:** `--font-mono` is **not actually monospace** — it points
+> at the same system sans as `--font-sans`. The original spec wanted a monospace
+> (Space/B612/JetBrains Mono); that was never wired. Either adopt a real mono or
+> rename the token. (Decision pending.)
+
+Named style classes (in `@layer components` — they set family/weight/spacing/
+line-height; **size is applied inline** per use, e.g. hero uses `clamp()`):
+
+| Class | Family | Weight | Role |
+|---|---|---|---|
+| `.t-display` | sans | 800 | Hero / name |
+| `.t-heading` | "mono" | 600 | Section & card titles |
+| `.t-lead` | "mono" | 700 | Lead paragraphs |
+| `.t-subtitle` | "mono" | 500 | Body / descriptions |
+| `.t-stat` | "mono" | 700 | Numeric stats |
+| `.t-eyebrow` | "mono" | 600, uppercase, tracked | Labels / tags |
+
+**Rule:** reach for a `.t-*` class before setting font-family/weight inline.
+
+---
+
+## 5. Motion 🟡
+
+**The gap:** spring values are copy-pasted per component (`AppDock`, `Navigation`
+agree on `500/15/0.6`; `BookingButton` drifted to `400/18`). CSS durations are
+mostly `300ms` with `150/200/500` outliers; two easing curves float around.
+
+**Single source — `src/lib/motion.ts`** ✅ *(implemented)*:
+
+```ts
+// Springs (Framer Motion)
+export const SPRING = {
+  snappy: { type: "spring", stiffness: 500, damping: 15, mass: 0.6 },  // press / magnify (dock, rail, buttons)
+  enter:  { type: "spring", stiffness: 300, damping: 20, mass: 0.85 }, // mount / entrance — a slower, weightier "pop"
+} as const;
+
+// CSS/tween timings
+export const DURATION = { fast: 0.15, base: 0.3, slow: 0.5 } as const;
+export const EASE = {
+  standard:   [0.4, 0, 0.2, 1],   // most transitions
+  expressive: [0.16, 1, 0.3, 1],  // decelerate / card reveals (Orion feel)
+} as const;
+
+// clicky  = { whileHover: scale 1.1, whileTap: scale 0.9, transition: SPRING.snappy }
+// staggerContainer / staggerItem = the entrance pop-in (uses SPRING.enter)
+```
+
+**Rules**
+- Framer components import `SPRING.*` / `clicky` — no inline `stiffness`/`damping`.
+- CSS transitions use `DURATION.base` (300ms) unless there's a reason; one of the
+  two easings only.
+- Entrance animations stagger ~0.07s (see `Navigation` rail).
+- Re-tuning a spring means editing `motion.ts` (propagates everywhere) — **never**
+  override it inline on one component. A genuinely different feel gets a *new named
+  spring*, not an anonymous one-off.
+
+**Reduced motion:** ✅ the app is wrapped in `<MotionConfig reducedMotion="user">`
+(`layout.tsx`) so *all* Framer components respect the OS preference. CSS also
+guards animations via `@media (prefers-reduced-motion)`.
+
+---
+
+## 6. Interaction states
+
+### Buttons vs cards
+
+A **button** is a discrete control (you press it). A **card** is a large target
+(you click anywhere in it). They are *different components* with *different*
+interactions — and that's correct, not an inconsistency:
+
+- **Buttons** press + magnify (see below).
+- **Cards** *lift* on hover (`-translate-y-1` + bigger shadow). A card may carry an
+  arrow **badge** as a "go here" affordance (the badge nudges ↗) — the badge is
+  decoration on the card, **not** a separately-pressable button.
+
+> So the case-study "button" is really a **card** (whole card is the link; the
+> corner arrow is its affordance). It correctly lifts rather than pressing.
+
+### The two button variants ✅
+
+Every discrete button = **`.btn` (shared base)** + **one variant**, and pairs with
+motion's **`clicky`** (`whileHover` / `whileTap`). Variant signals hierarchy — this
+is *why* the rail and the Chladni buttons hover differently, and it's intentional:
+
+| Variant | Hover look | Use for | Example |
+|---|---|---|---|
+| **`.btn-ghost`** | content **tints accent**, surface unchanged | utility / icon controls | the icon rail |
+| **`.btn-solid`** | **fills accent**, content white | actions / selectors | Chladni tone buttons |
+
+Shared by **both** variants (from `.btn` + `clicky`): `bg-module` rest surface,
+`shadow-raised-sm`, **press-in recess** on `:active` (`→ shadow-recessed-sm`),
+hover-magnify + tap-press. `.btn-solid` also fills on `[aria-pressed="true"]`
+(selected state).
+
+The **card arrow badge** uses the `.btn-solid` *look* but is **group-triggered**
+(fills when the card is hovered, at card timing) and adds the ↗ nudge — a card
+affordance, not a standalone button.
+
+**Rule:** a new button picks `ghost` or `solid` on purpose. Don't invent a third
+hover treatment inline; if a new role needs one, add a named variant here.
+
+🟡 **Focus (a11y gap).** Only `.rail-tip:focus-visible` exists. Project cards, lab
+cards, and case-study links have **no visible focus**. Add one shared ring and
+apply it to every interactive element:
+
+```
+focus-visible:outline-none
+focus-visible:ring-2 focus-visible:ring-offset-2
+focus-visible:ring-[rgba(var(--accent-rgb),0.6)]
+```
+
+(or a `.focus-ring` utility in `globals.css`). Accent-colored, offset so it reads
+on both raised and recessed surfaces.
+
+---
+
+## 7. Responsive ✅
+
+Single structural breakpoint: **`xl` = 1280px.**
+
+- **≥ 1280px (desktop):** vertical icon rail, pinned left, content pushed right
+  (`xl:pl-[102px]`).
+- **< 1280px (iPad + mobile):** horizontal top bar, content pushed down
+  (`pt-20`). Tailwind `max-xl:` / `xl:` drive the swap.
+
+Rail capsule width is pinned to its widest element (the 64px Spotify album plate);
+keep rail controls ≤ 64px wide so the layout clearance holds.
+
+---
+
+## Adoption plan
+
+Progress on the P1 refactors:
+
+- ✅ **`src/lib/motion.ts`** created — `SPRING` / `DURATION` / `EASE`, the shared
+  `clicky` interaction props, and `staggerContainer` / `staggerItem`.
+- ✅ **`Navigation`** (the reference rail) migrated onto the shared module.
+- ✅ **Shared "clicky" primitive applied** — the `clicky` props now drive the rail
+  keys *and* the **Chladni preset buttons** (`motion.button` + `clicky`, plus an
+  `:active` press-in recess in CSS). Same magnify + press everywhere.
+- ✅ **Global `<MotionConfig reducedMotion="user">`** in `layout.tsx`; the local
+  `useReducedMotion` in `Navigation` was removed.
+
+Remaining:
+- 🟡 Migrate `AppDock` and `BookingButton` (and CSS transition timings) onto
+  `motion.ts` so nothing defines its own spring/duration.
+- 🟡 Apply `clicky` to the remaining chrome buttons (buttons inside cards) and
+  standardize the card hover-lift via `SPRING`.
+- 🟡 **Shared focus ring** — add the utility, apply to cards/links/buttons.
+
+Pending decisions (no code until decided):
+- One-off visual palette (shared "device" colors) vs fully self-contained
+  visuals (§1).
+- Real monospace font vs rename `--font-mono` (§4).
+- Tokenize `--radius-card` (§3).

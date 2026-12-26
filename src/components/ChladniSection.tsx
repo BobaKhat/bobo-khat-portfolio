@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { motion } from "motion/react";
+import { clicky } from "@/lib/motion";
 import { useKeyReleaseReveal } from "@/hooks/useKeyReleaseReveal";
 
 /*
@@ -231,24 +233,26 @@ export default function ChladniSection() {
         {status === "ready" && (
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
             {TONES.map((t) => (
-              <button
+              <motion.button
                 key={t}
                 type="button"
-                className="chladni-tone"
+                className="btn btn-solid chladni-tone"
                 aria-pressed={activeTone === t}
                 onClick={() => selectTone(t)}
+                {...clicky}
               >
                 {t}
-              </button>
+              </motion.button>
             ))}
-            <button
+            <motion.button
               type="button"
-              className="chladni-mute"
+              className="btn btn-solid chladni-mute"
               aria-pressed={muted}
               onClick={toggleMute}
+              {...clicky}
             >
               Mute
-            </button>
+            </motion.button>
           </div>
         )}
 

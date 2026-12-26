@@ -107,7 +107,7 @@ const DARK: Colorway = {
 */
 function Switch({
   isDark,
-  className = "h-8 w-auto sm:h-[40px]",
+  className = "h-8 w-auto xl:h-[40px]",
 }: {
   isDark: boolean;
   className?: string;
@@ -237,18 +237,18 @@ export default function ThemeToggle() {
       aria-label="Toggle dark mode"
       aria-pressed={isDark}
       data-tip={isDark ? "Light mode" : "Dark mode"}
-      className="rail-tip flex flex-col items-center gap-1.5 text-text-secondary transition-transform duration-150 active:scale-[0.96] max-sm:flex-row"
+      className="rail-tip flex flex-col items-center gap-1.5 text-text-secondary transition-transform duration-150 active:scale-[0.96] max-xl:flex-row"
     >
       {/* Sun/moon label the switch on the desktop rail; on the mobile top bar
           they're dropped to save width and the switch stands on its own. */}
-      <SunIcon className={`h-6 w-6 transition-colors max-sm:hidden ${isDark ? "" : "text-text-primary"}`} />
+      <SunIcon className={`h-6 w-6 transition-colors max-xl:hidden ${isDark ? "" : "text-accent"}`} />
       {/* Desktop: switch rotated into the vertical rail (knob rides the top in
           light, bottom in dark). Mobile: un-rotated, its native horizontal
           orientation. The box swaps dimensions to match the rotated footprint. */}
-      <span className="grid h-[80px] w-10 place-items-center max-sm:h-10 max-sm:w-[78px]">
-        <Switch isDark={isDark} className="h-10 w-auto rotate-90 max-sm:rotate-0" />
+      <span className="grid h-[80px] w-10 place-items-center max-xl:h-10 max-xl:w-[78px]">
+        <Switch isDark={isDark} className="h-10 w-auto rotate-90 max-xl:rotate-0" />
       </span>
-      <MoonIcon className={`h-6 w-6 transition-colors max-sm:hidden ${isDark ? "text-text-primary" : ""}`} />
+      <MoonIcon className={`h-6 w-6 transition-colors max-xl:hidden ${isDark ? "text-accent" : ""}`} />
     </button>
   );
 }

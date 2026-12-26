@@ -167,7 +167,7 @@ export default function MicroInteractions({
   // Base raised shadow now lives on the reveal-card pseudo-element; this inline
   // shadow is just the orange hover glow layered on top (none at rest).
   const cellStyle = {
-    boxShadow: anyHover ? "0 0 24px rgba(232, 93, 44, 0.35)" : "none",
+    boxShadow: anyHover ? "0 0 24px rgba(var(--accent-rgb), 0.35)" : "none",
   };
 
   return (

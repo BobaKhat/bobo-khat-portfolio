@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MotionConfig } from "motion/react";
 import "./globals.css";
 import ConditionalWidgetBar from "@/components/ConditionalWidgetBar";
 import CustomCursor from "@/components/CustomCursor";
@@ -35,13 +36,18 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      {/* Clearance for the fixed WidgetBar. Mobile: a top bar, so push content
-          down (pt). Desktop (sm+): the left rail, so push content right (pl,
-          pinned to the rail's exact right edge: 10px offset + 80px capsule). */}
-      <body className="min-h-screen flex flex-col antialiased pt-20 sm:pt-0 sm:pl-[102px]">
-        <CustomCursor />
-        <ConditionalWidgetBar />
-        {children}
+      {/* Clearance for the fixed WidgetBar. iPad + mobile (< xl): a top bar, so
+          push content down (pt). Desktop (xl+): the left rail, so push content
+          right (pl, pinned to the rail's exact right edge: 10px offset + 80px
+          capsule). */}
+      <body className="min-h-screen flex flex-col antialiased pt-20 xl:pt-0 xl:pl-[102px]">
+        {/* reducedMotion="user" makes every Framer Motion component respect the
+            OS "reduce motion" preference (disables transforms, keeps opacity). */}
+        <MotionConfig reducedMotion="user">
+          <CustomCursor />
+          <ConditionalWidgetBar />
+          {children}
+        </MotionConfig>
       </body>
     </html>
   );

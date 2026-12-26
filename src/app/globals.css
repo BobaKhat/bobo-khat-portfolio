@@ -21,6 +21,9 @@
   --well: #eceae7;
   --module: #e4e4e6;
   --accent: #e85d2c;
+  /* Same accent as an "r,g,b" triple, for rgba() glows/washes with alpha —
+     use rgba(var(--accent-rgb), <a>) instead of hardcoding 232,93,44. */
+  --accent-rgb: 232, 93, 44;
   --text-primary: #1a1a1a;
   --text-secondary: #777777;
   --border: #d4d4d6;
@@ -83,6 +86,9 @@
   --well: var(--surface);
   --module: #242424;
   --accent: #e85d2c;
+  /* Same accent as an "r,g,b" triple, for rgba() glows/washes with alpha —
+     use rgba(var(--accent-rgb), <a>) instead of hardcoding 232,93,44. */
+  --accent-rgb: 232, 93, 44;
   --text-primary: #e8e6e3;
   --text-secondary: #888888;
   --border: #333333;
@@ -132,6 +138,36 @@
     "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
   --font-mono: -apple-system, BlinkMacSystemFont, "SF Pro Display",
     "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+}
+
+/*
+  Spotify "now playing" hover card — album-color treatment modeled on Orion's
+  zoomed-in song cards. --album-rgb (an "r,g,b" triple, brightness-normalized in
+  SpotifyWidget) is set per-render from the current track's dominant color. A
+  low-alpha directional wash tints the module surface, and a colored bloom
+  (box-shadow) echoes Orion's node glow — both layered over the neomorphic raise
+  (--shadow-raised). Alphas run hotter in dark mode, where the wash has further
+  to travel from the dark module before it reads. Falls back to neutral gray.
+*/
+.song-card {
+  background-image: linear-gradient(
+    115deg,
+    rgba(var(--album-rgb, 128, 128, 128), 0.24) 0%,
+    rgba(var(--album-rgb, 128, 128, 128), 0.08) 55%,
+    rgba(var(--album-rgb, 128, 128, 128), 0) 85%
+  );
+  box-shadow: 0 0 12px -3px rgba(var(--album-rgb, 128, 128, 128), 0.35),
+    var(--shadow-raised);
+}
+:root[data-theme="dark"] .song-card {
+  background-image: linear-gradient(
+    115deg,
+    rgba(var(--album-rgb, 128, 128, 128), 0.5) 0%,
+    rgba(var(--album-rgb, 128, 128, 128), 0.16) 55%,
+    rgba(var(--album-rgb, 128, 128, 128), 0) 85%
+  );
+  box-shadow: 0 0 16px -2px rgba(var(--album-rgb, 128, 128, 128), 0.58),
+    var(--shadow-raised);
 }
 
 html {
@@ -383,7 +419,7 @@ body {
   border-radius: 50%;
   z-index: 1;
   background: var(--accent);
-  box-shadow: 0 0 6px 0.5px rgba(232, 93, 44, 0.6), 0 0 2px rgba(232, 93, 44, 0.9);
+  box-shadow: 0 0 6px 0.5px rgba(var(--accent-rgb), 0.6), 0 0 2px rgba(var(--accent-rgb), 0.9);
   /* Base = ON. The reveal flicks it on with a plain opacity fade (P1-6), so
      both the armed state and the animation only touch opacity — never
      background/box-shadow, which Lighthouse flags as non-composited. */
@@ -1063,6 +1099,40 @@ html.cursor-visible .cursor-ring {
 .chladni-math {
   display: none;
 }
+/*
+  Shared chrome button variants — see DESIGN_SYSTEM.md §6. Every discrete button
+  uses `.btn` + one variant, and pairs with motion's `clicky` (press + magnify).
+  Size / shape / padding stay per-use. Two variants signal hierarchy:
+    .btn-ghost — utility / icon controls (the rail): content tints accent.
+    .btn-solid — actions / selectors (Chladni):     fills accent, content white.
+  The press-in recess on :active mirrors the scale from `clicky` so the surface
+  sinks as the button shrinks.
+*/
+.btn {
+  background: var(--module);
+  box-shadow: var(--shadow-raised-sm);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.btn:active:not(:disabled) {
+  box-shadow: var(--shadow-recessed-sm);
+}
+.btn-ghost {
+  color: var(--text-secondary);
+}
+.btn-ghost:hover:not(:disabled) {
+  color: var(--accent);
+}
+.btn-solid {
+  color: var(--text-primary);
+}
+.btn-solid:hover:not(:disabled),
+.btn-solid[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* Chladni preset buttons = `.btn .btn-solid` + these pill specifics. */
 .chladni-tone,
 .chladni-mute,
 .chladni-math {
@@ -1071,25 +1141,8 @@ html.cursor-visible .cursor-ring {
   font-weight: 600;
   font-size: 0.8125rem;
   line-height: 1;
-  color: var(--text-primary);
-  background: var(--module);
   border-radius: 999px;
   padding: 8px 14px;
-  cursor: pointer;
-  box-shadow: var(--shadow-raised-sm);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-.chladni-tone:hover,
-.chladni-mute:hover,
-.chladni-math:hover:not(:disabled) {
-  background: var(--accent);
-  color: #fff;
-}
-.chladni-tone[aria-pressed="true"],
-.chladni-mute[aria-pressed="true"],
-.chladni-math[aria-pressed="true"] {
-  background: var(--accent);
-  color: #fff;
 }
 .chladni-tone:disabled,
 .chladni-mute:disabled,

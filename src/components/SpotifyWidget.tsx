@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 /*
   Now Playing widget, rail edition. Polls /api/spotify on mount and every 30s.
@@ -36,6 +36,21 @@ const NoteGlyph = () => (
     />
   </svg>
 );
+
+// Album colors come back as a muted "r,g,b", and covers skew dark — a raw wash
+// reads muddy. Following Orion's zoomed-in song cards, lift the color so its
+// brightest channel hits a vivid mid-high value; the hue then pops over the
+// card surface (and the colored bloom) in both themes. Hue is preserved, and
+// the value is clamped to 255. Returns the input unchanged if it can't parse.
+const PUNCH_TARGET = 150;
+function punchyRgb(rgb: string): string {
+  const parts = rgb.split(",").map((n) => Number(n.trim()));
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return rgb;
+  const max = Math.max(...parts);
+  if (max === 0) return rgb;
+  const f = PUNCH_TARGET / max;
+  return parts.map((x) => Math.min(255, Math.round(x * f))).join(",");
+}
 
 export default function SpotifyWidget() {
   const [data, setData] = useState<NowPlaying>({ isPlaying: false });
@@ -106,13 +121,14 @@ export default function SpotifyWidget() {
     : loading
       ? "Loading"
       : "Not playing";
-  // Album-color wash for the hover card (Orion-style), over the neomorphic
-  // module surface. Falls back to a neutral gray when no color is available.
-  const rgb = (active && data.albumColor) || "128,128,128";
-  const cardGradient = `linear-gradient(115deg, rgba(${rgb},0.55) 0%, rgba(${rgb},0.16) 48%, rgba(${rgb},0) 82%)`;
+  // Album-color treatment for the hover card (Orion-style), over the neomorphic
+  // module surface. Falls back to neutral gray when no color is available; the
+  // directional wash + colored bloom live in .song-card (globals.css), driven
+  // by the --album-rgb var set below. Brightness-normalized so it pops.
+  const albumRgb = punchyRgb((active && data.albumColor) || "128,128,128");
 
   return (
-    <div className="group relative flex flex-col items-center max-sm:flex-row">
+    <div className="group relative flex flex-col items-center max-xl:flex-row">
       {/*
         Hover element modeled on Orion's fully-zoomed-in "3rd level" song card:
         a rounded neomorphic container washed with the album's dominant color,
@@ -120,8 +136,8 @@ export default function SpotifyWidget() {
         only (hover), floats to the right of the rail.
       */}
       <div
-        className="song-card pointer-events-none absolute left-[calc(100%+18px)] top-1/2 z-[95] hidden w-64 -translate-x-1.5 -translate-y-1/2 items-center gap-3 rounded-2xl bg-module px-3 py-2.5 opacity-0 shadow-[var(--shadow-raised)] transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
-        style={{ backgroundImage: cardGradient }}
+        className="song-card pointer-events-none absolute left-[calc(100%+18px)] top-1/2 z-[95] hidden w-64 -translate-x-1.5 -translate-y-1/2 items-center gap-3 rounded-2xl bg-module px-3 py-2.5 opacity-0 transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 xl:flex"
+        style={{ "--album-rgb": albumRgb } as CSSProperties}
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-well text-text-secondary">
           {active && data.albumArt ? (
