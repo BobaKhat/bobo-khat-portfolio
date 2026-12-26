@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import ConditionalWidgetBar from "@/components/ConditionalWidgetBar";
+import CustomCursor from "@/components/CustomCursor";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -34,7 +35,11 @@ export default function RootLayout({
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className="min-h-screen flex flex-col antialiased">
+      {/* Clearance for the fixed WidgetBar. Mobile: a top bar, so push content
+          down (pt). Desktop (sm+): the left rail, so push content right (pl,
+          pinned to the rail's exact right edge: 10px offset + 80px capsule). */}
+      <body className="min-h-screen flex flex-col antialiased pt-20 sm:pt-0 sm:pl-[102px]">
+        <CustomCursor />
         <ConditionalWidgetBar />
         {children}
       </body>

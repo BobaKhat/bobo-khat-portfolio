@@ -3,22 +3,26 @@
 import { useEffect, useRef } from "react";
 
 /*
-  Scroll progress rail. The fill is driven by a CSS scroll-driven animation
-  (animation-timeline: scroll()) where supported — zero JS per scroll frame,
-  composited on transform (see .scroll-progress-fill in globals.css). JS only
-  updates the % label, rAF-throttled to at most once per frame, and drives the
-  fill's transform as a fallback on browsers without scroll-timeline support.
-  (Perf review P1-5: the old version re-rendered React and transitioned a
-  layout-triggering `width` on every scroll event.)
+  Scroll progress rail, vertical rail edition. The fill is driven by a CSS
+  scroll-driven animation (animation-timeline: scroll()) where supported — zero
+  JS per scroll frame, composited on transform (see .scroll-progress-fill-v in
+  globals.css). JS only updates the % label, rAF-throttled, and drives the
+  fill's transform as a fallback where scroll-timeline isn't supported.
+
+  It sits bare inside the rail capsule (a recessed well, no boxed container of
+  its own) so it reads as the scroll indicator floating in the strip rather
+  than a separate card.
 */
 export default function ScrollProgress() {
   const fillRef = useRef<HTMLDivElement>(null);
-  const textRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
+    // Where scroll-timeline is supported, the CSS animation drives the fill with
+    // zero main-thread work — nothing to do here. Only the fallback needs JS.
     const supportsScrollTimeline =
       typeof CSS !== "undefined" &&
       CSS.supports("animation-timeline: scroll()");
+    if (supportsScrollTimeline) return;
 
     let raf = 0;
     const update = () => {
@@ -27,11 +31,8 @@ export default function ScrollProgress() {
         document.documentElement.scrollHeight - window.innerHeight;
       const value = scrollable > 0 ? window.scrollY / scrollable : 0;
       const clamped = Math.min(1, Math.max(0, value));
-      if (textRef.current)
-        textRef.current.textContent = `${Math.round(clamped * 100)}%`;
-      // CSS handles the bar where supported; otherwise drive it here.
-      if (!supportsScrollTimeline && fillRef.current)
-        fillRef.current.style.transform = `scaleX(${clamped})`;
+      if (fillRef.current)
+        fillRef.current.style.transform = `scaleY(${clamped})`;
     };
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(update);
@@ -48,14 +49,16 @@ export default function ScrollProgress() {
   }, []);
 
   return (
-    <div className="flex w-full items-center gap-2">
-      {/* Recessed rail — grows to fill the space beside the toggle */}
-      <div className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-surface shadow-[var(--shadow-recessed-sm)]">
-        <div ref={fillRef} className="scroll-progress-fill h-full w-full bg-accent" />
+    // Nested neomorphic rail, mirroring the theme-switch container's 3 layers:
+    // a raised outer plate → a recessed inner well (darkest) → the raised
+    // accent fill — each catching light differently.
+    <div className="grid place-items-center rounded-full bg-module p-[3px] shadow-[var(--shadow-raised-sm)]">
+      <div className="h-20 w-2.5 overflow-hidden rounded-full bg-surface shadow-[var(--shadow-recessed-sm)]">
+        <div
+          ref={fillRef}
+          className="scroll-progress-fill-v h-full w-full bg-accent"
+        />
       </div>
-      <span ref={textRef} className="text-[10px] tabular-nums text-text-secondary">
-        0%
-      </span>
     </div>
   );
 }

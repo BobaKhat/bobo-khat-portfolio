@@ -23,6 +23,8 @@ export type ProjectCardProps = {
   /** Clip N px off the top edge of the video (keeps the rounded corners). */
   videoClipTop?: number;
   size?: "large" | "small";
+  /** Render the tag beneath the title (left column) instead of top-right. */
+  tagUnderTitle?: boolean;
   id?: string;
   /** Opt this card into the scroll-triggered "key release" reveal
    *  (pressed → raised, with a status LED). Homepage case studies only. */
@@ -41,6 +43,7 @@ export default function ProjectCard({
   videoRadius,
   videoClipTop,
   size = "large",
+  tagUnderTitle = false,
   id,
   reveal = false,
 }: ProjectCardProps) {
@@ -97,6 +100,78 @@ export default function ProjectCard({
     arrowHover ? "z-[70]" : ""
   }`;
 
+  // Shared media element (video / image+hoverVideo / placeholder). The aspect
+  // wrapper around it differs per layout (see below).
+  const mediaContent = video ? (
+    // eslint-disable-next-line jsx-a11y/media-has-caption
+    <video
+      ref={autoVideoRef}
+      poster={poster}
+      loop
+      muted
+      playsInline
+      preload="none"
+      className={
+        videoScale != null
+          ? "h-full w-auto object-contain"
+          : "h-full w-full object-contain"
+      }
+      style={{
+        ...(videoScale ? { transform: `scale(${videoScale})` } : {}),
+        ...(videoRadius != null ? { borderRadius: `${videoRadius}px` } : {}),
+        ...(videoClipTop
+          ? {
+              clipPath: `inset(${videoClipTop}px 0 0 0 round ${
+                videoRadius ?? 0
+              }px)`,
+            }
+          : {}),
+      }}
+    />
+  ) : image ? (
+    <>
+      <Image
+        src={image}
+        alt={subtitle ? `${title} — ${subtitle}` : title}
+        fill
+        sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
+        className="object-cover"
+      />
+      {hoverVideo && (
+        // eslint-disable-next-line jsx-a11y/media-has-caption
+        <video
+          ref={hoverVideoRef}
+          src={hoverVideo}
+          poster={image}
+          loop
+          muted
+          playsInline
+          preload="metadata"
+          className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+        />
+      )}
+    </>
+  ) : (
+    <div className="grid h-full w-full place-items-center text-xs text-text-secondary">
+      {title} screenshot
+    </div>
+  );
+
+  // Shared arrow button (the hover spotlight trigger). `align` positions its
+  // caption toward the card interior.
+  const arrowButton = (align: "left" | "right") => (
+    <div
+      className="relative"
+      onMouseEnter={() => setArrowHover(true)}
+      onMouseLeave={() => setArrowHover(false)}
+    >
+      <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-300 group-hover:bg-accent group-hover:text-white">
+        <ArrowGlyph />
+      </span>
+      <SpotlightCaption label={title} active={arrowHover} align={align} />
+    </div>
+  );
+
   const content = (
     <>
       <SpotlightOverlay active={arrowHover} />
@@ -104,14 +179,13 @@ export default function ProjectCard({
       <div
         ref={reveal ? revealRef : undefined}
         className={`relative z-[1] flex flex-col rounded-3xl bg-module p-5 transition-transform duration-300 group-hover:-translate-y-1 sm:p-6 ${
-          reveal
-            ? "reveal-card"
-            : "overflow-hidden shadow-[var(--shadow-raised)]"
+          reveal ? "reveal-card" : "overflow-hidden shadow-[var(--shadow-raised)]"
         }`}
       >
         {/* Status LED — lit by the reveal, decorative-but-functional corner
             indicator. Absolutely positioned, so it never shifts layout. */}
         {reveal && <span aria-hidden="true" className="reveal-led" />}
+
         <div className="flex items-start gap-3 sm:gap-4">
           <div className="min-w-0">
             <h3
@@ -121,32 +195,24 @@ export default function ProjectCard({
             >
               {title}
             </h3>
-            <p className="t-subtitle mt-1 text-sm text-text-secondary">
-              {subtitle}
-            </p>
+            {subtitle && (
+              <p className="t-subtitle mt-1 text-sm text-text-secondary">
+                {subtitle}
+              </p>
+            )}
+            {tagUnderTitle && tag && (
+              <p className="t-eyebrow mt-2 text-text-secondary">{tag}</p>
+            )}
           </div>
-          {/* Tag, with the arrow button below it. min-w-0 (not shrink-0) so on
-              a narrow card the tag wraps instead of forcing the row wider than
-              the card and bleeding out the side. Hidden below 1200px: on
-              mobile (full-width single column) and in the tablet range
-              (md–1199) the tag column squeezes the left column, wrapping the
-              subtitle to 3 lines and making cards mismatched in height. */}
+          {/* Tag + arrow button. min-w-0 so a narrow card wraps the tag
+              instead of bleeding out the side. Tag hidden below 1200px. */}
           <div className="ml-auto flex min-w-0 flex-col items-end gap-3">
-            {tag && (
+            {tag && !tagUnderTitle && (
               <p className="text-right t-eyebrow text-text-secondary max-[1199px]:hidden">
                 {tag}
               </p>
             )}
-            <div
-              className="relative"
-              onMouseEnter={() => setArrowHover(true)}
-              onMouseLeave={() => setArrowHover(false)}
-            >
-              <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-300 group-hover:bg-accent group-hover:text-white">
-                <ArrowGlyph />
-              </span>
-              <SpotlightCaption label={title} active={arrowHover} align="right" />
-            </div>
+            {arrowButton("right")}
           </div>
         </div>
 
@@ -158,60 +224,7 @@ export default function ProjectCard({
             size === "large" ? "aspect-[16/10]" : "aspect-[16/11]"
           }`}
         >
-          {video ? (
-            // eslint-disable-next-line jsx-a11y/media-has-caption
-            <video
-              ref={autoVideoRef}
-              poster={poster}
-              loop
-              muted
-              playsInline
-              preload="none"
-              className={
-                videoScale != null
-                  ? "h-full w-auto object-contain"
-                  : "h-full w-full object-contain"
-              }
-              style={{
-                ...(videoScale ? { transform: `scale(${videoScale})` } : {}),
-                ...(videoRadius != null ? { borderRadius: `${videoRadius}px` } : {}),
-                ...(videoClipTop
-                  ? {
-                      clipPath: `inset(${videoClipTop}px 0 0 0 round ${
-                        videoRadius ?? 0
-                      }px)`,
-                    }
-                  : {}),
-              }}
-            />
-          ) : image ? (
-            <>
-              <Image
-                src={image}
-                alt={`${title} — ${subtitle}`}
-                fill
-                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 600px"
-                className="object-cover"
-              />
-              {hoverVideo && (
-                // eslint-disable-next-line jsx-a11y/media-has-caption
-                <video
-                  ref={hoverVideoRef}
-                  src={hoverVideo}
-                  poster={image}
-                  loop
-                  muted
-                  playsInline
-                  preload="metadata"
-                  className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-500 group-hover:opacity-100"
-                />
-              )}
-            </>
-          ) : (
-            <div className="grid h-full w-full place-items-center text-xs text-text-secondary">
-              {title} screenshot
-            </div>
-          )}
+          {mediaContent}
         </div>
       </div>
     </>

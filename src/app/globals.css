@@ -8,7 +8,14 @@
 */
 
 :root {
+  /* Light is the default; the inline theme script always stamps data-theme,
+     so :root == light and :root[data-theme="dark"] == dark. color-scheme keeps
+     native UI (form controls, the scrollbar) in step with the active theme. */
+  color-scheme: light;
   --surface: #f6f6f5;
+  /* Scrollbar thumb — a subtle gray that stays visible against the --surface
+     track (set on html via scrollbar-color below). */
+  --scrollbar-thumb: #c4c4c6;
   /* Recessed content wells inside cards — a touch darker than the page
      surface so the inset screens read as slightly sunken, not white. */
   --well: #eceae7;
@@ -67,7 +74,10 @@
 }
 
 :root[data-theme="dark"] {
+  color-scheme: dark;
   --surface: #1a1a1a;
+  /* Lighter than the dark surface so the thumb reads against the track. */
+  --scrollbar-thumb: #3a3a3a;
   /* In dark mode the wells are already darker than the module, so keep
      them at the surface value — the "too white" issue is light-mode only. */
   --well: var(--surface);
@@ -126,6 +136,10 @@
 
 html {
   scroll-behavior: smooth;
+  /* Blend the scrollbar track into the page (exact --surface color) so only
+     the thumb shows. Standard property only — no ::-webkit-scrollbar. Both
+     values are theme vars, so this swaps with the theme toggle automatically. */
+  scrollbar-color: var(--scrollbar-thumb) var(--surface);
 }
 
 body {
@@ -472,6 +486,179 @@ body {
 }
 @keyframes progress-grow {
   to { transform: scaleX(1); }
+}
+
+/* Vertical variant for the left rail — fills top → bottom. The raised
+   neomorphic bevel (same --shadow-raised-sm token the theme-switch knob is
+   built from) makes the orange read as a raised pill in the recessed track,
+   and it's theme-aware so the highlight/shadow flip correctly in light vs dark. */
+.scroll-progress-fill-v {
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+  box-shadow: var(--shadow-raised-sm);
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress-fill-v {
+    animation: progress-grow-v linear both;
+    animation-timeline: scroll(root block);
+  }
+}
+@keyframes progress-grow-v {
+  to { transform: scaleY(1); }
+}
+
+/*
+  ─── Hero word-rise entrance (AnimatedWords) ────────────────────────────
+  Pure-CSS word reveal so transform + opacity are composited off the main
+  thread (smooth even during page load). Per-word --word-delay staggers them;
+  the ease-out-back curve gives a gentle overshoot then settle. fill-mode both
+  keeps each word hidden until its delay elapses.
+*/
+@keyframes word-rise {
+  from {
+    transform: translateY(80%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.word-rise {
+  display: inline-block;
+  animation: word-rise var(--word-dur, 1.1s) cubic-bezier(0.33, 1.15, 0.68, 1)
+    var(--word-delay, 0s) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-rise {
+    animation: none;
+  }
+}
+
+/*
+  ─── Custom cursor (dot + trailing ring) ───────────────────────────────
+  See CustomCursor.tsx. The class is added to <html> only on fine-pointer
+  devices, so touch devices keep their native cursor and never hide it.
+*/
+html.custom-cursor-active,
+html.custom-cursor-active * {
+  cursor: none !important;
+}
+.cursor-dot,
+.cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  border-radius: 9999px;
+  opacity: 0;
+  z-index: 2147483001;
+  will-change: transform;
+}
+html.cursor-visible .cursor-dot,
+html.cursor-visible .cursor-ring {
+  opacity: 1;
+}
+.cursor-dot {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  transition: opacity 0.2s ease;
+}
+.cursor-ring {
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid var(--accent);
+  background: transparent;
+  transition:
+    opacity 0.25s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+.cursor-ring.is-hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+/*
+  ─── Spotify "now playing" equalizer bars ──────────────────────────────
+  Shown on the album art only while a track is genuinely playing. Pure-CSS
+  transform animation (composited, off the main thread).
+*/
+.eq-bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 9px;
+}
+.eq-bars > span {
+  width: 2px;
+  height: 100%;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: eq-bounce 0.9s ease-in-out infinite;
+}
+.eq-bars > span:nth-child(1) { animation-duration: 0.85s; animation-delay: -0.2s; }
+.eq-bars > span:nth-child(2) { animation-duration: 0.7s; animation-delay: -0.5s; }
+.eq-bars > span:nth-child(3) { animation-duration: 1.05s; animation-delay: -0.1s; }
+.eq-bars > span:nth-child(4) { animation-duration: 0.8s; animation-delay: -0.35s; }
+@keyframes eq-bounce {
+  0%, 100% { transform: scaleY(0.25); }
+  50% { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eq-bars > span {
+    animation: none;
+    transform: scaleY(0.6);
+  }
+}
+
+/*
+  ─── Rail hover tooltips ────────────────────────────────────────────────
+  A neomorphic "cursor pill" that pops to the right of a control in the left
+  rail on hover/focus, naming the icon (or the current track, for Spotify).
+  Same chip material as the floating cursor labels (.cursor-label): raised
+  module plate, mono type, accent text.
+*/
+.rail-tip {
+  position: relative;
+}
+.rail-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 16px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px) scale(0.96);
+  transform-origin: left center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--accent);
+  background: var(--module);
+  box-shadow: var(--shadow-raised-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 90;
+}
+.rail-tip:hover::after,
+.rail-tip:focus-visible::after {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0) scale(1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rail-tip::after {
+    transition: opacity 0.16s ease;
+    transform: translateY(-50%);
+  }
+  .rail-tip:hover::after,
+  .rail-tip:focus-visible::after {
+    transform: translateY(-50%);
+  }
 }
 
 /*

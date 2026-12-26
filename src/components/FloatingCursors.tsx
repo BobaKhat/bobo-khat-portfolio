@@ -3,7 +3,7 @@
 import { type CSSProperties } from "react";
 
 // Decorative Figma-style multiplayer cursors that drift near the hero heading —
-// one on the left, two on the right. Each floats within a small radius forever
+// all three stacked down the open right-hand side. Each floats within a small radius forever
 // (CSS infinite animation) and simply stays put; a page refresh remounts them.
 // Desktop only (lg+) — hidden on mobile and tablet, where there's no room
 // beside the heading.
@@ -24,9 +24,9 @@ type Cursor = {
 };
 
 const CURSORS: Cursor[] = [
-  { label: "Interaction", color: "#8b5cf6", pos: "left-0 top-[40%]", anim: "cursor-anim-1" }, // purple, left
-  { label: "Design", color: "#ec4899", pos: "right-0 top-[24%]", anim: "cursor-anim-2" }, // pink, right
-  { label: "Visual", color: "#22c55e", pos: "right-[7%] top-[56%]", anim: "cursor-anim-3" }, // green, right
+  { label: "Interaction", color: "#8b5cf6", pos: "right-[12%] top-[18%]", anim: "cursor-anim-1" }, // purple, right (top)
+  { label: "Design", color: "#ec4899", pos: "right-0 top-[45%]", anim: "cursor-anim-2" }, // pink, right (middle)
+  { label: "Visual", color: "#22c55e", pos: "right-[9%] top-[72%]", anim: "cursor-anim-3" }, // green, right (bottom)
 ];
 
 // Swatches for the Visual cursor's color fan, arced out from the cursor tip.

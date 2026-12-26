@@ -1,19 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
+import { useEffect, useState } from "react";
 
 /*
-  Now Playing widget. Polls /api/spotify on mount and every 30s, and locally
-  extrapolates playback progress once a second between polls so the recessed
-  accent rail glides instead of jumping. Falls back to the static "Nothing
-  playing" state whenever the API reports isPlaying:false. When the API returns
-  a recently-played track (isCurrentlyPlaying:false), the active progress rail
-  is swapped for a small "Last played" label.
+  Now Playing widget, rail edition. Polls /api/spotify on mount and every 30s.
 
-  Layout: the whole widget lives in its own raised card that floats on top of
-  the (already raised) control bar, with the album art sunk into a recessed
-  screen inside it — a raised-on-raised, screen-in-card composition.
+  In the rail it's icon-first: the album art (recessed, like a tiny screen).
+  A playback timer was intentionally dropped — it only reads meaningfully while
+  a track is actively playing, which is the rare case; the rest of the time
+  (last-played / fallback / paused) it just sat at 0:00. Instead, when a track
+  is genuinely live, small animated equalizer bars appear on the art as a
+  "playing now" cue. All the detail (track, artist, status) lives in the hover
+  card.
 */
 type NowPlaying = {
   isPlaying: boolean;
@@ -23,38 +21,31 @@ type NowPlaying = {
   track?: string;
   artist?: string;
   albumArt?: string | null;
-  progressMs?: number;
-  durationMs?: number;
+  /** Average color of the album cover as "r,g,b" (computed server-side). */
+  albumColor?: string | null;
   trackUrl?: string | null;
 };
 
 const POLL_MS = 30_000;
 
-// Widget sits directly on the control bar — no container of its own.
-const CARD = "flex items-center gap-2.5";
-// Album art / icon, recessed into the card like a small screen.
-const ART =
-  "grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-well text-text-secondary shadow-[var(--shadow-recessed-sm)]";
-
-// Milliseconds → m:ss for the knob read-out.
-function formatTime(ms: number) {
-  const total = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(total / 60);
-  const seconds = total % 60;
-  return `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
+const NoteGlyph = () => (
+  <svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true">
+    <path
+      d="M8 1 3.5 2v4.2a1.6 1.6 0 1 0 1 1.5V3l2.5-.6v2.9a1.6 1.6 0 1 0 1 1.5V1Z"
+      fill="currentColor"
+    />
+  </svg>
+);
 
 export default function SpotifyWidget() {
   const [data, setData] = useState<NowPlaying>({ isPlaying: false });
-  const [displayedProgress, setDisplayedProgress] = useState(0);
   // True until the first /api/spotify response resolves — so we never flash the
-  // idle state (and never show a pause icon) before we know what's playing.
+  // idle state before we know what's playing.
   const [loading, setLoading] = useState(true);
-  const lastFetchRef = useRef(0);
 
   // Poll the API on mount + every 30s — but only while the tab is visible
-  // (perf review P3-13). Polling stops when the tab is hidden and resumes with
-  // a fresh fetch when it becomes visible again.
+  // (perf review P3-13). Polling stops when hidden and resumes with a fresh
+  // fetch when it becomes visible again.
   useEffect(() => {
     let cancelled = false;
     let id: ReturnType<typeof setInterval> | undefined;
@@ -66,8 +57,6 @@ export default function SpotifyWidget() {
         const json = (await res.json()) as NowPlaying;
         if (cancelled) return;
         setData(json);
-        lastFetchRef.current = Date.now();
-        setDisplayedProgress(json.progressMs ?? 0);
       } catch {
         // Network hiccup — keep the last good state on screen.
       } finally {
@@ -98,127 +87,103 @@ export default function SpotifyWidget() {
     };
   }, []);
 
-  // Extrapolate progress locally once a second between polls, so the rail
-  // advances smoothly rather than lurching forward every 30 seconds.
-  useEffect(() => {
-    if (!data.isPlaying || !data.isCurrentlyPlaying) return;
+  const active = !loading && data.isPlaying;
+  const isLive = active && (data.isCurrentlyPlaying ?? false);
 
-    const base = data.progressMs ?? 0;
-    const duration = data.durationMs ?? 0;
-
-    const id = setInterval(() => {
-      // Don't tick (or re-render) while the tab is hidden (perf review P3-13).
-      if (document.hidden) return;
-      const elapsed = Date.now() - lastFetchRef.current;
-      setDisplayedProgress(Math.min(base + elapsed, duration));
-    }, 1_000);
-    return () => clearInterval(id);
-  }, [data]);
-
-  // Loading (first fetch pending) and idle (nothing playing) both show a neutral
-  // music-note glyph — never a pause icon, which read as "playback paused".
-  if (loading || !data.isPlaying) {
-    return (
-      <div className={CARD}>
-        <span className={ART}>
-          {/* music note glyph (neutral) */}
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path
-              d="M8 1 3.5 2v4.2a1.6 1.6 0 1 0 1 1.5V3l2.5-.6v2.9a1.6 1.6 0 1 0 1 1.5V1Z"
-              fill="currentColor"
-            />
-          </svg>
-        </span>
-        <div className="flex min-w-0 flex-col items-start gap-0.5 text-left leading-tight">
-          <span className="text-xs font-semibold text-text-primary">
-            {loading ? "Spotify" : "Nothing playing"}
-          </span>
-          <span className="text-[10px] text-text-secondary">
-            {loading ? "Loading…" : "Spotify"}
-          </span>
-        </div>
-      </div>
-    );
-  }
-
-  const duration = data.durationMs ?? 0;
-  const pct =
-    duration > 0 ? Math.min(100, (displayedProgress / duration) * 100) : 0;
-  const isLive = data.isCurrentlyPlaying ?? false;
-  // Live tracks show elapsed time; recently-played reads a zeroed timer.
-  const timeLabel = formatTime(isLive ? displayedProgress : 0);
+  // Orion-style hover card (see the Orion app's fully-zoomed "song card").
+  const cardTitle = active
+    ? (data.track ?? "Playing")
+    : loading
+      ? "Spotify"
+      : "Nothing playing";
+  const cardArtist = active ? (data.artist ?? "") : "Spotify";
+  const statusLabel = active
+    ? isLive
+      ? "Now playing"
+      : data.isFallback
+        ? "On repeat"
+        : "Last played"
+    : loading
+      ? "Loading"
+      : "Not playing";
+  // Album-color wash for the hover card (Orion-style), over the neomorphic
+  // module surface. Falls back to a neutral gray when no color is available.
+  const rgb = (active && data.albumColor) || "128,128,128";
+  const cardGradient = `linear-gradient(115deg, rgba(${rgb},0.55) 0%, rgba(${rgb},0.16) 48%, rgba(${rgb},0) 82%)`;
 
   return (
-    <div className={CARD}>
-      <span className={ART}>
-        {data.albumArt ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={data.albumArt}
-            alt={data.track ? `${data.track} album art` : ""}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          // music note glyph when art is missing
-          <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
-            <path
-              d="M8 1 3.5 2v4.2a1.6 1.6 0 1 0 1 1.5V3l2.5-.6v2.9a1.6 1.6 0 1 0 1 1.5V1Z"
-              fill="currentColor"
-            />
-          </svg>
-        )}
-      </span>
-
-      <div className="flex min-w-0 flex-col items-start gap-0.5 text-left leading-tight">
-        <span className="max-w-[140px] truncate text-xs font-semibold text-text-primary">
-          {data.track}
-        </span>
-        <span className="max-w-[140px] truncate text-[10px] text-text-secondary">
-          {data.artist}
-        </span>
-        {!isLive && (
-          <span className="mt-0.5 flex items-center gap-1 text-[10px] text-text-secondary">
-            <span
-              className="h-1 w-1 rounded-full bg-accent"
-              aria-hidden="true"
-            />
-            {data.isFallback ? "On repeat" : "Last played"}
-          </span>
-        )}
-      </div>
-
+    <div className="group relative flex flex-col items-center max-sm:flex-row">
       {/*
-        Neomorphic knob built from the same three layers as the theme toggle
-        (raised plate → recessed track → raised accent knob), using the
-        toggle-matched shadow tokens. The playback timer fills the recessed
-        track's collar clockwise.
+        Hover element modeled on Orion's fully-zoomed-in "3rd level" song card:
+        a rounded neomorphic container washed with the album's dominant color,
+        showing album art, title + artist, and the playback status. Desktop
+        only (hover), floats to the right of the rail.
       */}
       <div
-        className="relative ml-1 grid h-12 w-12 shrink-0 place-items-center rounded-full bg-module shadow-[var(--shadow-raised-sm)]"
-        role="img"
-        aria-label={
-          isLive
-            ? `${timeLabel} elapsed`
-            : data.isFallback
-              ? "On repeat"
-              : "Last played"
-        }
+        className="song-card pointer-events-none absolute left-[calc(100%+18px)] top-1/2 z-[95] hidden w-64 -translate-x-1.5 -translate-y-1/2 items-center gap-3 rounded-2xl bg-module px-3 py-2.5 opacity-0 shadow-[var(--shadow-raised)] transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 sm:flex"
+        style={{ backgroundImage: cardGradient }}
       >
-        {/* Recessed track carrying the conic progress collar */}
-        <div
-          className="knob-ring grid h-10 w-10 place-items-center rounded-full shadow-[var(--shadow-recessed-sm)]"
-          style={{ "--sp-progress": `${isLive ? pct : 0}%` } as CSSProperties}
-        >
-          {/* Raised knob cap with the timer read-out inside */}
-          <span
-            className={`grid h-[30px] w-[30px] place-items-center rounded-full bg-surface text-[10px] font-semibold leading-none tabular-nums shadow-[var(--shadow-raised-sm)] ${
-              isLive ? "text-text-primary" : "text-text-secondary"
-            }`}
-            aria-hidden="true"
-          >
-            {timeLabel}
+        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-well text-text-secondary">
+          {active && data.albumArt ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={data.albumArt} alt="" className="h-full w-full object-cover" />
+          ) : (
+            <NoteGlyph />
+          )}
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col leading-tight">
+          <span className="truncate text-sm font-semibold text-text-primary">
+            {cardTitle}
           </span>
+          {cardArtist && (
+            <span className="truncate text-xs text-text-secondary">
+              {cardArtist}
+            </span>
+          )}
         </div>
+        <div className="ml-auto flex shrink-0 items-center">
+          <span className="text-xs font-medium text-accent">{statusLabel}</span>
+        </div>
+      </div>
+
+      {/* Album art + a live "equalizer" badge shown only while truly playing. */}
+      <div className="relative" role="img" aria-label={statusLabel}>
+        {/* Raised neomorphic plate with the cover pressed (recessed) into it,
+            mirroring the raised-plate / recessed-screen layering used by the
+            theme switch and playback controls elsewhere in the rail. */}
+        <span
+          aria-hidden="true"
+          className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-module p-1.5 shadow-[var(--shadow-raised-sm)]"
+        >
+          <span className="relative grid h-full w-full place-items-center overflow-hidden rounded-[8px] bg-well text-text-secondary">
+            {active && data.albumArt ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={data.albumArt}
+                alt=""
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <NoteGlyph />
+            )}
+            {/* Inset bevel — sinks the cover into the plate (the neomorphic
+                "screen" recess), layered over the image. */}
+            <span className="pointer-events-none absolute inset-0 rounded-[8px] shadow-[inset_2px_2px_5px_rgba(0,0,0,0.4),inset_-2px_-2px_4px_rgba(255,255,255,0.12)]" />
+          </span>
+        </span>
+        {isLive && (
+          <span
+            aria-hidden="true"
+            className="absolute -bottom-1 -right-1 grid h-5 w-5 place-items-center rounded-full bg-accent text-white shadow-[var(--shadow-raised-sm)]"
+          >
+            <span className="eq-bars">
+              <span />
+              <span />
+              <span />
+              <span />
+            </span>
+          </span>
+        )}
       </div>
     </div>
   );

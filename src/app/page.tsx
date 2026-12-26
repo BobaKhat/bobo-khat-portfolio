@@ -6,24 +6,27 @@ import ChladniSection from "@/components/ChladniSection";
 import FloatingCursors from "@/components/FloatingCursors";
 import GroundRipple from "@/components/GroundRipple";
 import HeadingSelection from "@/components/HeadingSelection";
+import AnimatedWords from "@/components/AnimatedWords";
 
 // Content per CLAUDE.md build spec. Orion, MyShake, and Group Canvas use
 // screen-recorded video on the homepage instead of static screenshots.
 const primaryProjects = [
   {
     index: "01",
-    title: "Orion",
-    subtitle: "Spatial music discovery map",
-    tag: "Product Design · 0 → 1 · Desktop",
+    title: "Mapped the abstract feel of music into a space DJs can build sets in",
+    subtitle: "",
+    tag: "Product Design · Spatial UI · 0 → 1 · Desktop",
+    tagUnderTitle: true,
     href: "/work/orion",
     video: "/videos/orion-hero-v2.mp4",
     videoRadius: 22,
   },
   {
     index: "02",
-    title: "MyShake",
-    subtitle: "Earthquake awareness platform",
+    title: "Cut early warning setup in half for an earthquake app with 4M+ users",
+    subtitle: "",
     tag: "Product Design · Usability Testing · Mobile",
+    tagUnderTitle: true,
     href: "/work/myshake",
     video: "/videos/myshake.mp4",
     videoScale: 0.9775,
@@ -32,9 +35,10 @@ const primaryProjects = [
   },
   {
     index: "03",
-    title: "Group Canvas",
-    subtitle: "Real-time collaboration for GoodNotes",
+    title: "Designed group notes for GoodNotes that let students think alone first",
+    subtitle: "",
     tag: "Product Design · 3rd Place Winner · Tablet",
+    tagUnderTitle: true,
     href: "/work/group-canvas",
     video: "/videos/group-canvas-homepage.mp4",
     videoScale: 1,
@@ -51,36 +55,41 @@ const visualExperimentsPreview = [
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-[1800px] flex-1 px-5 sm:px-8">
+    <main className="mx-auto w-full max-w-[1800px] flex-1 px-5 pb-5 sm:pl-8 sm:pr-2.5">
       {/* Design-tool dot grid behind everything (landing page only). */}
       <div aria-hidden="true" className="dot-grid pointer-events-none fixed inset-0 -z-10" />
       {/* Canvas that ripples the dot-grid when the Interaction cursor is clicked */}
       <GroundRipple />
       {/* HERO — centered intro, no card. First name, memoji, last name in a
           row, with the bio beneath. Sits directly on the surface. */}
-      <section className="hero-section relative flex flex-col items-center pt-28 pb-16 text-center sm:pt-32 sm:pb-24 md:pt-36">
+      <section className="hero-section relative flex flex-col items-start pt-16 pb-16 text-left sm:pt-20 sm:pb-24 md:pt-24">
         <FloatingCursors />
         {/* Wrapper hugs the heading so the Design cursor's selection frame
             (shown on hover via :has()) snaps to the heading's box. */}
         <div className="relative z-10 w-fit">
-          <h1
-            className="t-display max-w-[14ch] text-[clamp(2.5rem,11vw,4rem)] text-text-primary"
+          <AnimatedWords
+            as="h1"
+            className="t-display max-w-[25ch] text-[clamp(2.25rem,6.5vw,3.75rem)] text-text-primary"
             style={{ fontWeight: 500 }}
-          >
-            Bobo Khat is a Product Designer and Builder
-          </h1>
+            text="Bobo Khat is a product designer and builder who tinkers with interaction to make software you want to touch"
+            stagger={0.08}
+            delay={0.2}
+          />
           <HeadingSelection />
         </div>
         <div className="relative z-10 mt-5 max-w-3xl sm:mt-6">
-          <p className="t-subtitle text-base text-text-secondary sm:text-lg">
-            prev @ MyShake (4M Users) – UX-First With Motion and Visual
-            Experiments – UC Berkeley – B.A. Cognitive Science
-          </p>
+          <AnimatedWords
+            as="p"
+            className="t-subtitle text-left text-base text-text-secondary sm:text-lg"
+            text="prev @ MyShake (4M Users) – UX-First With Motion and Visual Experiments – UC Berkeley – B.A. Cognitive Science"
+            stagger={0.07}
+            delay={1.0}
+          />
         </div>
       </section>
 
       {/* PRIMARY CASE STUDIES + THE LAB — all equal-size cells in one grid */}
-      <section id="work" className="scroll-mt-24 pb-16 sm:pb-24">
+      <section id="work" className="scroll-mt-24">
         {/*
           grid-flow-dense lets the tablet layout below work: when
           Microinteractions becomes full-width (col-span-2) at md, dense packing
@@ -130,11 +139,6 @@ export default function Home() {
           <MeetDesigner className="md:max-[1199px]:col-span-2" />
         </div>
       </section>
-
-      {/* FOOTER */}
-      <footer className="border-t border-border py-8 text-center text-[11px] text-text-secondary">
-        © 2026 Bobo Khat · Built with care
-      </footer>
     </main>
   );
 }

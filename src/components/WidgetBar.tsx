@@ -4,33 +4,34 @@ import SpotifyWidget from "./SpotifyWidget";
 import ScrollProgress from "./ScrollProgress";
 
 /*
-  Single control bar fixed to the top-center of the viewport, above
-  everything. Three columns: Spotify on the left, navigation centered in
-  the middle, scroll progress + theme toggle on the right.
+  Responsive control bar.
+
+  Desktop (sm+): a vertical, icon-first tool rail pinned 10px off the left edge
+  and vertically centered; page content is pushed right to clear it.
+
+  Mobile (< sm): the "vibe" flips to the deployed-site layout — a horizontal bar
+  pinned to the top (Spotify left, nav, theme toggle right); page content is
+  pushed down instead of right (see layout.tsx). The scroll indicator and the
+  dividers are dropped on mobile to keep the top bar uncluttered, and Spotify
+  hides on the narrowest phones so nav + theme always fit.
+
+  The same children reflow via responsive classes, so there's a single instance
+  of each widget (one Spotify poll, etc.) across both layouts.
 */
 export default function WidgetBar() {
   return (
-    <div className="fixed inset-x-0 top-4 z-[80] flex justify-center px-3 sm:top-6 sm:px-4">
-      {/*
-        Mobile: a simple flex row with just the two essential controls
-        (navigation + theme toggle) so nothing overflows the pill. From md up
-        it becomes the three-column layout with Spotify + scroll progress.
-      */}
-      <div className="flex w-[min(1200px,100%)] items-center justify-between gap-2 rounded-full bg-module px-3 py-2 shadow-[var(--shadow-raised)] md:grid md:grid-cols-3 md:gap-6 md:px-6 md:py-3">
-        <div className="hidden min-w-0 md:flex md:justify-start">
+    <div className="fixed z-[80] max-sm:inset-x-0 max-sm:top-0 max-sm:flex max-sm:justify-center max-sm:px-3 max-sm:pt-3 sm:left-2.5 sm:top-5 sm:bottom-5">
+      <div className="flex items-center rounded-full bg-module shadow-[var(--shadow-raised)] max-sm:w-full max-sm:max-w-[560px] max-sm:justify-between max-sm:gap-3 max-sm:px-5 max-sm:py-2 sm:h-full sm:flex-col sm:justify-between sm:gap-4 sm:px-3.5 sm:py-7">
+        <div className="max-[419px]:hidden">
           <SpotifyWidget />
         </div>
-        <div className="flex min-w-0 justify-center">
-          <Navigation />
-        </div>
-        <div className="flex items-center justify-end gap-3 md:gap-4">
-          {/* Hidden below lg: between md and ~980px the centered nav overflows
-              its column and "Resume" collides with the progress rail, so only
-              show it once the bar is wide enough to clear the nav. */}
-          <div className="hidden w-32 lg:block">
-            <ScrollProgress />
-          </div>
-          <ThemeToggle />
+        <span aria-hidden="true" className="h-px w-6 bg-border max-sm:hidden" />
+        <Navigation />
+        <span aria-hidden="true" className="h-px w-6 bg-border max-sm:hidden" />
+        <ThemeToggle />
+        <span aria-hidden="true" className="h-px w-6 bg-border max-sm:hidden" />
+        <div className="max-sm:hidden">
+          <ScrollProgress />
         </div>
       </div>
     </div>

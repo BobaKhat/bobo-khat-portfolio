@@ -105,7 +105,13 @@ const DARK: Colorway = {
   color together, in step with the knob's slide, instead of popping
   instantly while only the position animates.
 */
-function Switch({ isDark }: { isDark: boolean }) {
+function Switch({
+  isDark,
+  className = "h-8 w-auto sm:h-[40px]",
+}: {
+  isDark: boolean;
+  className?: string;
+}) {
   const c = isDark ? DARK : LIGHT;
   const fillTransition = { transition: "fill 300ms ease" };
   return (
@@ -115,7 +121,7 @@ function Switch({ isDark }: { isDark: boolean }) {
       viewBox="0 0 115 60"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className="h-8 w-auto sm:h-[40px]"
+      className={className}
       aria-hidden="true"
     >
       <g filter="url(#filter0_di_78_61)">
@@ -230,11 +236,19 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label="Toggle dark mode"
       aria-pressed={isDark}
-      className="flex items-center gap-2 text-text-secondary transition-transform duration-150 active:scale-[0.96] sm:gap-3.5"
+      data-tip={isDark ? "Light mode" : "Dark mode"}
+      className="rail-tip flex flex-col items-center gap-1.5 text-text-secondary transition-transform duration-150 active:scale-[0.96] max-sm:flex-row"
     >
-      <SunIcon className={`hidden h-5 w-5 transition-colors sm:block ${isDark ? "" : "text-text-primary"}`} />
-      <Switch isDark={isDark} />
-      <MoonIcon className={`hidden h-5 w-5 transition-colors sm:block ${isDark ? "text-text-primary" : ""}`} />
+      {/* Sun/moon label the switch on the desktop rail; on the mobile top bar
+          they're dropped to save width and the switch stands on its own. */}
+      <SunIcon className={`h-6 w-6 transition-colors max-sm:hidden ${isDark ? "" : "text-text-primary"}`} />
+      {/* Desktop: switch rotated into the vertical rail (knob rides the top in
+          light, bottom in dark). Mobile: un-rotated, its native horizontal
+          orientation. The box swaps dimensions to match the rotated footprint. */}
+      <span className="grid h-[80px] w-10 place-items-center max-sm:h-10 max-sm:w-[78px]">
+        <Switch isDark={isDark} className="h-10 w-auto rotate-90 max-sm:rotate-0" />
+      </span>
+      <MoonIcon className={`h-6 w-6 transition-colors max-sm:hidden ${isDark ? "text-text-primary" : ""}`} />
     </button>
   );
 }
