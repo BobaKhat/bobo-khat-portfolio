@@ -5,7 +5,7 @@ export default function ArrowGlyph() {
   return (
     <span
       aria-hidden="true"
-      className="grid place-items-center transition-transform duration-300 ease-out group-hover:-translate-y-1 group-hover:translate-x-1"
+      className="grid place-items-center transition-transform duration-[var(--dur-base)] ease-[var(--ease-lift)] group-hover:-translate-y-1 group-hover:translate-x-1"
     >
       ↗
     </span>

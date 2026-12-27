@@ -172,10 +172,24 @@ export const EASE = {
 // staggerContainer / staggerItem = the entrance pop-in (uses SPRING.enter)
 ```
 
+**CSS mirror ✅** *(implemented)*: CSS-driven chrome transitions can't import the TS
+tokens, so `globals.css :root` carries a mirror — keep the two in sync:
+
+```css
+--dur-fast: 150ms;  --dur-base: 300ms;  --dur-slow: 500ms;        /* ↔ DURATION */
+--ease-standard:   cubic-bezier(0.4, 0, 0.2, 1);                  /* ↔ EASE.standard   */
+--ease-expressive: cubic-bezier(0.16, 1, 0.3, 1);                 /* ↔ EASE.expressive */
+--ease-lift:       cubic-bezier(0.34, 1.4, 0.64, 1);  /* hover-lift "pop" (overshoot) */
+```
+
+Use them via Tailwind arbitrary values, e.g.
+`duration-[var(--dur-base)] ease-[var(--ease-standard)]`. True springs stay JS-only;
+`--ease-lift` is the CSS stand-in for the hover "pop" on card/arrow lifts.
+
 **Rules**
 - Framer components import `SPRING.*` / `clicky` — no inline `stiffness`/`damping`.
-- CSS transitions use `DURATION.base` (300ms) unless there's a reason; one of the
-  two easings only.
+- CSS transitions use the `--dur-*` / `--ease-*` vars (default `--dur-base` +
+  `--ease-standard`); hover lifts use `--ease-lift`. No ad-hoc `duration-300 ease-out`.
 - Entrance animations stagger ~0.07s (see `Navigation` rail).
 - Re-tuning a spring means editing `motion.ts` (propagates everywhere) — **never**
   override it inline on one component. A genuinely different feel gets a *new named
@@ -282,11 +296,14 @@ Progress on the P1 refactors:
   correctly outside the button rule. The lightbox close keeps overlay-context
   color (white on the dark backdrop) rather than the surface-based variants.
 
-Remaining:
-- 🟡 Standardize the card hover-lift (`group-hover:-translate-y-1`, currently a
-  CSS `duration-300`) onto a `SPRING` feel. Cards aren't buttons, so this is a
-  separate polish, not part of the button rule.
-- 🟡 Migrate stray CSS transition timings onto `DURATION` / `EASE`.
+- ✅ **Card hover-lift on a spring feel.** The lift (`group-hover:-translate-y-1` on
+  `ProjectCard` / `LabCard` / `ArrowGlyph`) now uses `--ease-lift` (overshoot) at
+  `--dur-base`. Kept CSS — the `.reveal-card` reveal uses a `fill:none` transform
+  animation precisely so the CSS lift keeps working; a Framer inline transform would
+  fight it.
+- ✅ **Stray CSS timings migrated.** Chrome transitions (both arrow badges, Spotlight
+  overlay + caption, MicroInteractions cells + arrow, Spotify song-card) now use the
+  `--dur-*` / `--ease-*` vars instead of ad-hoc `duration-300 ease-out` / `-200`.
 
 Pending decisions (no code until decided):
 - One-off visual palette (shared "device" colors) vs fully self-contained

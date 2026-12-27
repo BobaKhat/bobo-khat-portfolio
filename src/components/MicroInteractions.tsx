@@ -39,7 +39,7 @@ function MicroArrow({
         target="_blank"
         rel="noopener noreferrer"
         aria-label={`${label} — see all 18 on MoceanVault`}
-        className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-300 hover:bg-accent hover:text-white"
+        className="group relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-[var(--dur-base)] ease-[var(--ease-standard)] hover:bg-accent hover:text-white"
       >
         <ArrowGlyph />
       </a>
@@ -163,7 +163,7 @@ export default function MicroInteractions({
   ];
 
   const cellClass =
-    "reveal-card relative rounded-2xl bg-module px-4 py-2.5 transition-shadow duration-300";
+    "reveal-card relative rounded-2xl bg-module px-4 py-2.5 transition-shadow duration-[var(--dur-base)] ease-[var(--ease-standard)]";
   // Base raised shadow now lives on the reveal-card pseudo-element; this inline
   // shadow is just the orange hover glow layered on top (none at rest).
   const cellStyle = {
@@ -187,7 +187,7 @@ export default function MicroInteractions({
             dropping only when you leave the stage. */}
         <div
           ref={playRef}
-          className="reveal-card relative flex flex-none flex-col rounded-3xl bg-module p-5 transition-shadow duration-300 sm:p-6"
+          className="reveal-card relative flex flex-none flex-col rounded-3xl bg-module p-5 transition-shadow duration-[var(--dur-base)] ease-[var(--ease-standard)] sm:p-6"
           // container-type lets .play-stage scale to THIS card's width (see
           // the @container rule in globals.css), fixing the fixed-size demos
           // overflowing the narrow Microinteractions column at tablet width.
@@ -280,7 +280,7 @@ export default function MicroInteractions({
             mobile. The canvas sizes to this box via its ResizeObserver. */}
         <div
           ref={blobRef}
-          className="reveal-card relative flex min-h-[240px] flex-1 flex-col rounded-2xl bg-module transition-shadow duration-300 sm:min-h-[300px]"
+          className="reveal-card relative flex min-h-[240px] flex-1 flex-col rounded-2xl bg-module transition-shadow duration-[var(--dur-base)] ease-[var(--ease-standard)] sm:min-h-[300px]"
           style={{ ...cellStyle, padding: 20 }}
         >
           {/* Key-release status LED — top-left, consistent with every card. */}

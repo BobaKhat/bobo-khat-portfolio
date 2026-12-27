@@ -136,7 +136,7 @@ export default function SpotifyWidget() {
         only (hover), floats to the right of the rail.
       */}
       <div
-        className="song-card pointer-events-none absolute left-[calc(100%+18px)] top-1/2 z-[95] hidden w-64 -translate-x-1.5 -translate-y-1/2 items-center gap-3 rounded-2xl bg-module px-3 py-2.5 opacity-0 transition duration-200 ease-out group-hover:translate-x-0 group-hover:opacity-100 xl:flex"
+        className="song-card pointer-events-none absolute left-[calc(100%+18px)] top-1/2 z-[95] hidden w-64 -translate-x-1.5 -translate-y-1/2 items-center gap-3 rounded-2xl bg-module px-3 py-2.5 opacity-0 transition duration-[var(--dur-fast)] ease-[var(--ease-standard)] group-hover:translate-x-0 group-hover:opacity-100 xl:flex"
         style={{ "--album-rgb": albumRgb } as CSSProperties}
       >
         <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-well text-text-secondary">

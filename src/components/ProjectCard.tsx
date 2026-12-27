@@ -165,7 +165,7 @@ export default function ProjectCard({
       onMouseEnter={() => setArrowHover(true)}
       onMouseLeave={() => setArrowHover(false)}
     >
-      <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-300 group-hover:bg-accent group-hover:text-white">
+      <span className="relative flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-module text-lg text-text-primary shadow-[var(--shadow-raised-sm)] transition-colors duration-[var(--dur-base)] ease-[var(--ease-standard)] group-hover:bg-accent group-hover:text-white">
         <ArrowGlyph />
       </span>
       <SpotlightCaption label={title} active={arrowHover} align={align} />
@@ -178,7 +178,7 @@ export default function ProjectCard({
 
       <div
         ref={reveal ? revealRef : undefined}
-        className={`relative z-[1] flex flex-col rounded-3xl bg-module p-5 transition-transform duration-300 group-hover:-translate-y-1 sm:p-6 ${
+        className={`relative z-[1] flex flex-col rounded-3xl bg-module p-5 transition-transform duration-[var(--dur-base)] ease-[var(--ease-lift)] group-hover:-translate-y-1 sm:p-6 ${
           reveal ? "reveal-card" : "overflow-hidden shadow-[var(--shadow-raised)]"
         }`}
       >

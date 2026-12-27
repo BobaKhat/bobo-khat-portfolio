@@ -11,7 +11,7 @@ export function SpotlightOverlay({ active }: { active: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-300 ease-out"
+      className="pointer-events-none fixed inset-0 z-0 transition-opacity duration-[var(--dur-base)] ease-[var(--ease-standard)]"
       style={{ background: "var(--spotlight)", opacity: active ? 0.92 : 0 }}
     />
   );
@@ -40,7 +40,7 @@ export function SpotlightCaption({
   return (
     <span
       aria-hidden={!active}
-      className={`pointer-events-none absolute ${positionClass} top-full z-[3] mt-3 whitespace-nowrap rounded-full bg-module px-3 py-1.5 t-eyebrow text-text-primary shadow-[var(--shadow-raised-sm)] transition-all duration-300 ease-out`}
+      className={`pointer-events-none absolute ${positionClass} top-full z-[3] mt-3 whitespace-nowrap rounded-full bg-module px-3 py-1.5 t-eyebrow text-text-primary shadow-[var(--shadow-raised-sm)] transition-all duration-[var(--dur-base)] ease-[var(--ease-standard)]`}
       style={{
         opacity: active ? 1 : 0,
         transform: `translateX(${translateX}) translateY(${active ? "0px" : "-4px"})`,

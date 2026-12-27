@@ -74,6 +74,17 @@
   --shadow-recessed-sm: inset 2.5px 2.5px 5.5px rgba(0, 0, 0, 0.22),
     inset -2px -2px 4px rgba(255, 255, 255, 0.85),
     inset 0.5px 0.5px 1px rgba(0, 0, 0, 0.09);
+
+  /* Motion — CSS mirror of src/lib/motion.ts (DURATION / EASE). Theme-independent,
+     so they live only here. Keep the two in sync: these are the single source for
+     CSS-driven chrome transitions. True springs stay JS-only (Framer); `--ease-lift`
+     is the CSS stand-in for the hover "pop" (a slight overshoot). */
+  --dur-fast: 150ms; /* DURATION.fast  */
+  --dur-base: 300ms; /* DURATION.base  */
+  --dur-slow: 500ms; /* DURATION.slow  */
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* EASE.standard   */
+  --ease-expressive: cubic-bezier(0.16, 1, 0.3, 1); /* EASE.expressive */
+  --ease-lift: cubic-bezier(0.34, 1.4, 0.64, 1); /* hover-lift overshoot */
 }
 
 :root[data-theme="dark"] {
