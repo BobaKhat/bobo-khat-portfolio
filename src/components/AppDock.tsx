@@ -24,7 +24,7 @@ const apps: AppItem[] = [
   { id: "claude", name: "Claude", img: "/icons/claude.svg", color: "#D97757", faceBg: "#D97757", faceInset: 0.74 },
   { id: "spotify", name: "Spotify", img: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%231ED760" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg>`, color: "#1ED760", faceBg: "#000000", faceInset: 0.74 },
   { id: "linkedin", name: "LinkedIn", img: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="%230A66C2"/><path transform="translate(100,100) scale(0.7)" d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z" fill="%23fff"/></svg>`, color: "#0A66C2", faceBg: "#0A66C2", faceInset: 0.82 },
-  { id: "youtube", name: "YouTube", img: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><rect width="256" height="256" rx="56" fill="%23FF0000"/><path d="M107 88 L176 128 L107 168 Z" fill="%23fff"/></svg>`, color: "#FF0000", faceBg: "#FF0000", faceInset: 0.86 },
+  { id: "chatgpt", name: "ChatGPT", img: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="%23ffffff" d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>`, color: "#10A37F", faceBg: "#000000", faceInset: 0.6 },
   { id: "cinema4d", name: "Cinema 4D", img: "/icons/cinema4d.png", color: "#4A6CF7", faceBg: "#14161f" },
   { id: "blender", name: "Blender", img: "/icons/blender.webp", color: "#F5792A", faceBg: "#0f0f0f", faceInset: 0.72 },
   { id: "figma", name: "Figma", img: `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><g transform="translate(68,38)"><path d="M60,0H30A30,30,0,0,0,30,60H60Z" fill="%23FF4B1F"/><path d="M60,0H90A30,30,0,0,1,90,60H60Z" fill="%23FF8A75"/><path d="M60,60H30A30,30,0,0,0,30,120H60Z" fill="%23B45FFF"/><circle cx="90" cy="90" r="30" fill="%2325D4FF"/><path d="M30,120H60V150A30,30,0,0,1,0,150V150A30,30,0,0,1,30,120Z" fill="%230FE89B"/></g></svg>`, color: "#A259FF", faceBg: "#0f0f0f", faceInset: 0.72 },
@@ -39,7 +39,7 @@ const DOCK_HIDE_AT = [
   "", // Claude
   "", // Spotify
   "", // LinkedIn
-  "max-[360px]:hidden", // YouTube
+  "max-[360px]:hidden", // ChatGPT
   "max-[420px]:hidden", // Cinema 4D
   "max-[480px]:hidden", // Blender
   "max-[540px]:hidden", // Figma
@@ -368,10 +368,10 @@ function Dock3D() {
     const sideMats: THREE.MeshStandardMaterial[] = [];
     let disposed = false;
 
-    // The keys start hidden and spring in when the dock scrolls into view, matched
-    // to the card's key-release reveal line (same rootMargin) so they pop in
-    // together. Decoupled from texture-load timing: if the dock is already in view
-    // when the textures finish, the entrance still plays (with its stagger intact).
+    // The keys start hidden and spring in when the dock card does its key-release
+    // reveal (the container push-up) — see the MutationObserver below. Decoupled
+    // from texture-load timing: if the card already revealed when textures finish,
+    // the entrance still plays (with its stagger intact).
     let appearing = false;
     let appearStart = 0;
     let keysReady = false;
@@ -386,19 +386,26 @@ function Dock3D() {
       appearStart = performance.now();
       requestRender();
     }
-    // Fire the entrance only once the dock is comfortably IN view (its top past the
-    // ~60% line), not as it first peeks in at the very bottom edge — otherwise the
-    // whole grow+pop plays off-screen and reads as "already there". This is why it
-    // looked static before.
-    const appearIO = new IntersectionObserver(
-      (entries) => {
-        if (entries[entries.length - 1].isIntersecting) {
-          startAppear();
-          appearIO.disconnect();
-        }
-      },
-      { rootMargin: "0px 0px -40% 0px", threshold: 0 }
-    );
+    // Sync the keys' entrance to the dock CARD's key-release reveal — the moment the
+    // neomorphic container "pushes up" (same reveal the rail + case-study cards use,
+    // driven by useKeyReleaseReveal flipping data-revealed). So the icons pop in as
+    // the container rises, not on a separate/later scroll line. Decoupled from
+    // texture timing via keysReady/appearPending (startAppear no-ops until keys exist).
+    const revealCard = canvas.closest(".reveal-card") as HTMLElement | null;
+    const revealObs = revealCard
+      ? new MutationObserver(() => {
+          if (revealCard.dataset.revealed === "true") {
+            startAppear();
+            revealObs?.disconnect();
+          }
+        })
+      : null;
+    if (revealCard) {
+      revealObs!.observe(revealCard, {
+        attributes: true,
+        attributeFilter: ["data-revealed"],
+      });
+    }
 
     // Build all keys once the face textures are baked.
     Promise.all(apps.map(bakeFaceTexture)).then((textures) => {
@@ -475,12 +482,9 @@ function Dock3D() {
       layout();
       setReady(true);
       keysReady = true;
-      // Start watching for the dock to enter view (triggers the entrance).
-      const appearTargetEl = slotRefs.current[0]?.parentElement;
-      if (appearTargetEl) appearIO.observe(appearTargetEl);
-      // If the dock was already scrolled into view before the textures finished,
-      // the observer above fires immediately; this also covers the pending case.
-      if (appearPending) {
+      // If the card already revealed (push-up happened) before textures finished —
+      // fast scroll, or revealPending set — play the entrance now with the stagger.
+      if (appearPending || revealCard?.dataset.revealed === "true" || !revealCard) {
         appearing = true;
         appearStart = performance.now();
       }
@@ -722,7 +726,7 @@ function Dock3D() {
       window.removeEventListener("scroll", onScrollResize);
       ro.disconnect();
       themeObs.disconnect();
-      appearIO.disconnect();
+      revealObs?.disconnect();
       geometry.dispose();
       glowTex.dispose();
       envRT.dispose();
