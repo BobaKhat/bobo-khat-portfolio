@@ -696,6 +696,13 @@ html.cursor-visible .cursor-ring {
     transform: translateY(-50%);
   }
 }
+/* Touch devices have no hover, and a tap leaves :focus/:active sticky — so the
+   tooltip would linger after navigating. Drop tooltips entirely on touch. */
+@media (hover: none), (pointer: coarse) {
+  .rail-tip::after {
+    content: none;
+  }
+}
 
 /*
   ─── Floating hero cursors (homepage) ──────────────────────────────────

@@ -48,6 +48,19 @@ export default function WidgetBar() {
   }, [ready]);
   const dataRevealed = revealed === "idle" ? undefined : revealed;
 
+  // Spotify is desktop-only: its "now playing" hover card can't work on touch,
+  // so on mobile/iPad we don't render it at all — no mount, no /api/spotify poll.
+  // (SSR default false → never mounts on mobile; appears on desktop after mount,
+  // which is hidden anyway while the boot splash is up.)
+  const [isDesktop, setIsDesktop] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   // Framer here only orchestrates the CHILD stagger — it must not touch the
   // capsule's own transform (the reveal-card CSS owns the pop), so these
   // variants carry no visual props, only timing.
@@ -76,10 +89,14 @@ export default function WidgetBar() {
         initial="hidden"
         animate={ready ? "show" : "hidden"}
       >
-        <motion.div variants={item} className="max-[419px]:hidden">
-          <SpotifyWidget />
-        </motion.div>
-        <motion.span aria-hidden="true" variants={item} className="h-px w-6 bg-border max-xl:hidden" />
+        {isDesktop && (
+          <>
+            <motion.div variants={item}>
+              <SpotifyWidget />
+            </motion.div>
+            <motion.span aria-hidden="true" variants={item} className="h-px w-6 bg-border" />
+          </>
+        )}
         <motion.div variants={item}>
           <ThemeToggle />
         </motion.div>

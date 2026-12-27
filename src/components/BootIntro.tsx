@@ -231,8 +231,11 @@ export default function BootIntro() {
     const ab = accent[2] ?? 0.17;
 
     const resize = () => {
-      w = Math.floor(window.innerWidth * dpr);
-      h = Math.floor(window.innerHeight * dpr);
+      // Size from the element's actual box (fixed inset-0), NOT window.innerHeight
+      // — on mobile 100vh includes the area behind the address bar, which would
+      // push the centered wordmark below the visible center.
+      w = Math.floor(canvas.clientWidth * dpr);
+      h = Math.floor(canvas.clientHeight * dpr);
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
@@ -303,11 +306,14 @@ export default function BootIntro() {
 
   if (done) return null;
 
+  // h-[100dvh] (not vh): the visible viewport, so on mobile the canvas box matches
+  // what's on screen and the wordmark centers correctly. A <canvas> needs explicit
+  // CSS size to fill — inset alone won't stretch a replaced element.
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-0 z-[200] h-screen w-screen"
+      className="fixed inset-x-0 top-0 z-[200] h-[100dvh]"
       style={{ pointerEvents: "none" }}
     />
   );
