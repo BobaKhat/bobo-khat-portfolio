@@ -187,7 +187,7 @@ export default function MicroInteractions({
             dropping only when you leave the stage. */}
         <div
           ref={playRef}
-          className="reveal-card relative flex flex-none flex-col rounded-3xl bg-module p-5 transition-shadow duration-[var(--dur-base)] ease-[var(--ease-standard)] sm:p-6"
+          className="reveal-card relative flex flex-none flex-col rounded-[var(--radius-card)] bg-module p-5 transition-shadow duration-[var(--dur-base)] ease-[var(--ease-standard)] sm:p-6"
           // container-type lets .play-stage scale to THIS card's width (see
           // the @container rule in globals.css), fixing the fixed-size demos
           // overflowing the narrow Microinteractions column at tablet width.

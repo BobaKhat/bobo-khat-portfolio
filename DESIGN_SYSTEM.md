@@ -101,21 +101,25 @@ Tailwind usage: `shadow-[var(--shadow-raised-sm)]`, `active:shadow-[var(--shadow
 
 ## 3. Radius
 
-✅ **Current usage:** `rounded-xl` (12px, dominant — keys/controls),
-`rounded-2xl` (16px — cards/modules), `rounded-full` (pills/dots), with magic
-numbers `rounded-[22px]` (×14, the large card radius) and scattered
-`[6px]/[8px]/[10px]/[20px]` for nested insets.
-
-🟡 **Proposed scale** — prefer these, tokenize the card radius:
+✅ **Scale** — most radii ride Tailwind's named scale; the large card radius is a token:
 
 | Name | Value | Use |
 |---|---|---|
 | control | `rounded-xl` (12px) | Keys, buttons, small controls |
-| module | `rounded-2xl` (16px) | Cards, modules, wells |
-| card-lg | `22px` → **token `--radius-card`** | Large feature cards |
+| module | `rounded-2xl` (16px) | Modules, wells, inner frames |
+| card | `--radius-card` (24px) | Large feature cards **and** case-study media |
 | pill | `rounded-full` | Pills, dots, switches |
 
+✅ **`--radius-card` (24px)** is the single source for the large radius — applied to
+the homepage cards (`ProjectCard` / `LabCard` / `ChladniSection` / `MeetDesigner` /
+the MicroInteractions play card) and to **every case-study screenshot/video** across
+`myshake` / `group-canvas` / `orion`. This resolved a real inconsistency: those media
+were a mix of 12px / 8px / 22px / square; they now all match the cards via
+`rounded-[var(--radius-card)]`. Use it that way for any new card/media.
+
 Nested insets may use smaller arbitrary radii to match their parent minus padding.
+The remaining scattered `[6px]/[8px]/[10px]/[20px]` live inside one-off visuals
+(NetworthChart, AppDock well, demo internals) — exempt per the chrome/one-off rule.
 
 ---
 
@@ -305,8 +309,10 @@ Progress on the P1 refactors:
   overlay + caption, MicroInteractions cells + arrow, Spotify song-card) now use the
   `--dur-*` / `--ease-*` vars instead of ad-hoc `duration-300 ease-out` / `-200`.
 
+- ✅ **`--radius-card` tokenized (24px)** and applied to the cards + every
+  case-study screenshot/video — unifying a 12/8/22/square mix onto the card radius (§3).
+
 Pending decisions (no code until decided):
 - One-off visual palette (shared "device" colors) vs fully self-contained
   visuals (§1).
 - Real monospace font vs rename `--font-mono` (§4).
-- Tokenize `--radius-card` (§3).

@@ -40,7 +40,7 @@ export default function GroupCanvasPage() {
         <img
           src="/images/case-studies/group-canvas/introduction-context.png"
           alt="GoodNotes, the individual note-taking app this concept extends"
-          className="max-h-full max-w-full w-auto rounded-lg object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
           loading="lazy"
         />
       </div>
@@ -111,7 +111,7 @@ export default function GroupCanvasPage() {
         <img
           src="/images/case-studies/group-canvas/affinity-mapping.png"
           alt="Affinity mapping synthesis of student and educator survey findings"
-          className="max-h-full max-w-full w-auto rounded-lg object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
           loading="lazy"
         />
       </div>
@@ -232,7 +232,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -253,7 +253,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -275,7 +275,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -297,7 +297,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -320,7 +320,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -343,7 +343,7 @@ export default function GroupCanvasPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 

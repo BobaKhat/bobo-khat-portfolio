@@ -128,7 +128,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/overplotting-before-clustered.png"
             alt="150 house tracks collapsed into a dense blob"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -168,7 +168,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/overplotting-after-equalized.png"
             alt="The same house library with the crowded energy band stretched"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -198,7 +198,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/stack-badge.png"
             alt="Identical songs grouped into a stack badge instead of overlapping"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -224,7 +224,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/node-zoom-states.png"
             alt="The three node zoom states — dot, pill, and card — from the Figma spec"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -240,7 +240,7 @@ export default function OrionPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
       <p>Every song still sits exactly where its features put it.</p>
@@ -268,7 +268,7 @@ export default function OrionPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
       <p>
@@ -287,7 +287,7 @@ export default function OrionPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
       <p>
@@ -318,7 +318,7 @@ export default function OrionPage() {
           loop
           muted
           playsInline
-          className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+          className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
         />
       </div>
 
@@ -345,7 +345,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/wire-color-red.png"
             alt="An early set almost entirely red under the real compatibility formula"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -372,7 +372,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/wire-color-coral.png"
             alt="The same connection rendered in coral instead of red"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -402,7 +402,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/ferrofluid.webp"
             alt="The ferrofluid visualizer, spiky tendrils rather than flowing fluid"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>
@@ -430,7 +430,7 @@ export default function OrionPage() {
             loop
             muted
             playsInline
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
           />
         </div>
         <p className="pt-3 text-xs text-text-secondary">
@@ -446,7 +446,7 @@ export default function OrionPage() {
             loop
             muted
             playsInline
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
           />
         </div>
         <p className="pt-3 text-xs text-text-secondary">
@@ -476,7 +476,7 @@ export default function OrionPage() {
           <img
             src="/images/case-studies/orion/journey-pill.png"
             alt="The Journey pill open with a written summary of the set's arc"
-            className="max-h-full max-w-full w-auto rounded-[22px] object-contain"
+            className="max-h-full max-w-full w-auto rounded-[var(--radius-card)] object-contain"
             loading="lazy"
           />
         </div>

@@ -85,6 +85,11 @@
   --ease-standard: cubic-bezier(0.4, 0, 0.2, 1); /* EASE.standard   */
   --ease-expressive: cubic-bezier(0.16, 1, 0.3, 1); /* EASE.expressive */
   --ease-lift: cubic-bezier(0.34, 1.4, 0.64, 1); /* hover-lift overshoot */
+
+  /* Radius — most radii ride Tailwind's named scale (rounded-xl 12 / 2xl 16 /
+     full). This token is the large "card" radius (the homepage case-study cards),
+     also applied to every case-study page screenshot so media matches the cards. */
+  --radius-card: 24px;
 }
 
 :root[data-theme="dark"] {

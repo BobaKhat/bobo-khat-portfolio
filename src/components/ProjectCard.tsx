@@ -178,7 +178,7 @@ export default function ProjectCard({
 
       <div
         ref={reveal ? revealRef : undefined}
-        className={`relative z-[1] flex flex-col rounded-3xl bg-module p-5 transition-transform duration-[var(--dur-base)] ease-[var(--ease-lift)] group-hover:-translate-y-1 sm:p-6 ${
+        className={`relative z-[1] flex flex-col rounded-[var(--radius-card)] bg-module p-5 transition-transform duration-[var(--dur-base)] ease-[var(--ease-lift)] group-hover:-translate-y-1 sm:p-6 ${
           reveal ? "reveal-card" : "overflow-hidden shadow-[var(--shadow-raised)]"
         }`}
       >

@@ -208,7 +208,7 @@ export default function ChladniSection() {
   return (
     <section
       ref={setSectionRef}
-      className="chladni-section reveal-card reveal-card--no-scale relative rounded-3xl bg-module p-[45px] md:col-span-2"
+      className="chladni-section reveal-card reveal-card--no-scale relative rounded-[var(--radius-card)] bg-module p-[45px] md:col-span-2"
     >
       {/* Key-release status LED */}
       <span aria-hidden="true" className="reveal-led" />

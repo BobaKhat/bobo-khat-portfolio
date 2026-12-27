@@ -15,7 +15,7 @@ export default function MeetDesigner({ className = "" }: { className?: string })
   return (
     <div
       ref={revealRef}
-      className={`reveal-card relative flex flex-col rounded-3xl bg-module p-5 sm:p-6 ${className}`}
+      className={`reveal-card relative flex flex-col rounded-[var(--radius-card)] bg-module p-5 sm:p-6 ${className}`}
     >
       {/* Key-release status LED */}
       <span aria-hidden="true" className="reveal-led" />
