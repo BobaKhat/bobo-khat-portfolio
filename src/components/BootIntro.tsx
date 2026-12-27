@@ -231,11 +231,17 @@ export default function BootIntro() {
     const ab = accent[2] ?? 0.17;
 
     const resize = () => {
-      // Size from the element's actual box (fixed inset-0), NOT window.innerHeight
-      // — on mobile 100vh includes the area behind the address bar, which would
-      // push the centered wordmark below the visible center.
-      w = Math.floor(canvas.clientWidth * dpr);
-      h = Math.floor(canvas.clientHeight * dpr);
+      // Explicit px size from the VISUAL viewport (innerWidth/innerHeight) for
+      // both the CSS box and the buffer — a 1:1 match. innerHeight is the visible
+      // area (excludes the mobile address bar), so the canvas covers exactly what's
+      // on screen and the centered wordmark stays centered. (vh/dvh + replaced-
+      // element sizing was flaky on mobile: partial coverage + off-center.)
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      canvas.style.width = vw + "px";
+      canvas.style.height = vh + "px";
+      w = Math.floor(vw * dpr);
+      h = Math.floor(vh * dpr);
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
@@ -306,14 +312,14 @@ export default function BootIntro() {
 
   if (done) return null;
 
-  // h-[100dvh] (not vh): the visible viewport, so on mobile the canvas box matches
-  // what's on screen and the wordmark centers correctly. A <canvas> needs explicit
-  // CSS size to fill — inset alone won't stretch a replaced element.
+  // Base h-screen/w-screen covers the viewport before the effect's resize() runs;
+  // resize() then sets an exact px size from innerWidth/innerHeight (inline style
+  // wins), which is what actually drives coverage + centering.
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-[200] h-[100dvh]"
+      className="fixed left-0 top-0 z-[200] h-screen w-screen"
       style={{ pointerEvents: "none" }}
     />
   );
