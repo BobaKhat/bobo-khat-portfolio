@@ -97,7 +97,12 @@ function smoothClamp(t: number) {
 }
 
 /** Draw the designed brand layer (surface + dots + wordmark) to a 2D canvas. */
-function paintScene(w: number, h: number, dpr: number): HTMLCanvasElement {
+function paintScene(
+  w: number,
+  h: number,
+  dpr: number,
+  centerY = h / 2
+): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -135,7 +140,7 @@ function paintScene(w: number, h: number, dpr: number): HTMLCanvasElement {
     (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing =
       `${-0.03 * size}px`;
   } catch {}
-  ctx.fillText("Bobo Khat", w / 2, h / 2);
+  ctx.fillText("Bobo Khat", w / 2, centerY);
   return c;
 }
 
@@ -179,6 +184,7 @@ export default function BootIntro() {
     const dpr = Math.min(window.devicePixelRatio || 1, DPR_CAP);
     let w = 0;
     let h = 0;
+    let lastCenterY = -1;
 
     // Program
     const vs = compile(gl, gl.VERTEX_SHADER, VERT);
@@ -235,19 +241,32 @@ export default function BootIntro() {
     const vv = window.visualViewport;
     const resize = () => {
       const vw = Math.round(vv?.width ?? window.innerWidth);
-      const vh = Math.round(vv?.height ?? window.innerHeight);
-      // Always keep the CSS box matched to the visible viewport.
+      const visibleH = vv?.height ?? window.innerHeight;
+      const visibleTop = vv?.offsetTop ?? 0;
+      // OVER-COVER vertically: take the largest viewport metric so the canvas
+      // always extends past the bottom (behind the Safari toolbar — invisible),
+      // never leaving a gap where page content peeks through. innerHeight/vh alone
+      // came up short on iOS.
+      const coverH = Math.max(
+        window.innerHeight,
+        window.screen?.height ?? 0,
+        document.documentElement?.clientHeight ?? 0,
+        visibleTop + visibleH
+      );
       canvas.style.width = vw + "px";
-      canvas.style.height = vh + "px";
+      canvas.style.height = coverH + "px";
       const nw = Math.floor(vw * dpr);
-      const nh = Math.floor(vh * dpr);
-      if (nw === w && nh === h) return; // buffer size unchanged — skip the rebuild
+      const nh = Math.floor(coverH * dpr);
+      // Center the wordmark in the VISIBLE band (not the over-covered middle).
+      const centerY = Math.round((visibleTop + visibleH / 2) * dpr);
+      if (nw === w && nh === h && centerY === lastCenterY) return;
       w = nw;
       h = nh;
+      lastCenterY = centerY;
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
-      const scene = paintScene(w, h, dpr);
+      const scene = paintScene(w, h, dpr, centerY);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
     };
