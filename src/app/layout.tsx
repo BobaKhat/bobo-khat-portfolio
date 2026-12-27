@@ -35,6 +35,18 @@ const bootScript = `
     window.__bootIntro = location.pathname === '/' &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch (e) { window.__bootIntro = false; }
+
+  // Guarantee the splash plays on EVERY landing on the homepage, including when
+  // the page is restored from the back/forward (bfcache) history — in that case
+  // React never re-mounts, so BootIntro would be skipped. 'pageshow' with
+  // persisted=true marks a bfcache restore; force a fresh load so the splash
+  // replays. This listener lives in the inline script so it survives after
+  // BootIntro unmounts. Scoped to the homepage so other pages keep bfcache.
+  try {
+    window.addEventListener('pageshow', function (e) {
+      if (e.persisted && location.pathname === '/') window.location.reload();
+    });
+  } catch (e) {}
 })();
 `;
 

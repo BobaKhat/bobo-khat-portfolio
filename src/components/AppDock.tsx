@@ -305,7 +305,12 @@ function Dock3D() {
       return; // no WebGL → DOM fallback stays
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // Lighter on phones/tablets (coarse pointer): WebGL + env + shadows is heavy,
+    // so cap the pixel ratio lower there.
+    const isTouch =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(pointer: coarse)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, isTouch ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     // Filmic tone mapping is what separates a "rendered" look from a flat WebGL
@@ -341,7 +346,7 @@ function Dock3D() {
     scene.add(ambient);
     const key = new THREE.DirectionalLight(0xffffff, 1.8);
     key.castShadow = true;
-    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.mapSize.set(isTouch ? 1024 : 2048, isTouch ? 1024 : 2048);
     key.shadow.radius = 9;
     key.shadow.blurSamples = 20;
     key.shadow.bias = -0.0015;
@@ -494,32 +499,26 @@ function Dock3D() {
       requestRender();
     });
 
-    // ── Layout: measure the DOM slots and map their centers into world space. ──
+    // ── Layout: size + place the canvas with ABSOLUTE positioning inside the
+    // relative row container, and map each slot's center (via scroll-independent
+    // offsetLeft/Top, not getBoundingClientRect) into world space. Because the
+    // canvas is in normal document flow it scrolls WITH the page — no per-scroll
+    // repositioning, which is what made the keys lag/detach from the well on
+    // mobile momentum scroll. Headroom above the row lets the lifted keys show.
     let cw = 0;
     let ch = 0;
+    const padX = 18;
+    const padTop = 48;
+    const padBot = 18;
     function layout() {
-      const first = slotRefs.current.find((s) => s);
-      if (!first) return;
-      // Expand the canvas box to give the lifted keys + glow headroom above.
-      const padX = 18;
-      const padTop = 48;
-      const padBot = 18;
-      const rects = slotRefs.current.map((s) =>
-        s ? s.getBoundingClientRect() : null
-      );
-      const visible = rects.filter((r) => r && r.width > 0) as DOMRect[];
-      if (!visible.length) return;
-      const left = Math.min(...visible.map((r) => r.left)) - padX;
-      const right = Math.max(...visible.map((r) => r.right)) + padX;
-      const top = Math.min(...visible.map((r) => r.top)) - padTop;
-      const bottom = Math.max(...visible.map((r) => r.bottom)) + padBot;
+      const container = slotRefs.current[0]?.parentElement;
+      if (!container) return;
 
-      cw = right - left;
-      ch = bottom - top;
-      // Position the canvas in viewport-fixed space over the measured row.
-      canvas.style.position = "fixed";
-      canvas.style.left = `${left}px`;
-      canvas.style.top = `${top}px`;
+      cw = container.offsetWidth + padX * 2;
+      ch = container.offsetHeight + padTop + padBot;
+      canvas.style.position = "absolute";
+      canvas.style.left = `${-padX}px`;
+      canvas.style.top = `${-padTop}px`;
       canvas.style.width = `${cw}px`;
       canvas.style.height = `${ch}px`;
       renderer.setSize(cw, ch, false);
@@ -546,41 +545,40 @@ function Dock3D() {
       sc.updateProjectionMatrix();
       fill.position.set(cw * 0.4, -ch * 0.5, dist * 0.8);
 
-      rects.forEach((r, i) => {
+      slotRefs.current.forEach((s, i) => {
         const k = keys[i];
         if (!k) return;
-        if (!r || r.width === 0) {
+        // offsetWidth 0 => the slot is display:none (dropped by DOCK_HIDE_AT).
+        if (!s || s.offsetWidth === 0) {
           k.mesh.visible = false;
           k.glow.visible = false;
           return;
         }
         k.mesh.visible = true;
-        const centerX = r.left + r.width / 2;
-        const centerY = r.top + r.height / 2;
-        // canvas-local css px → world px (origin at canvas center, +Y up)
-        k.baseX = centerX - left - cw / 2;
-        k.baseY = -(centerY - top - ch / 2);
-        k.size = r.width;
+        // slot center in container coords -> canvas-local px -> world px (+Y up).
+        const localX = s.offsetLeft + s.offsetWidth / 2 + padX;
+        const localY = s.offsetTop + s.offsetHeight / 2 + padTop;
+        k.baseX = localX - cw / 2;
+        k.baseY = -(localY - ch / 2);
+        k.size = s.offsetWidth;
       });
     }
 
-    // ── Pointer → hover via raycast ──
+    // ── Pointer → lift via raycast ──
     const ray = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
-    let hoveredId: string | null = null;
     let pointerInside = false;
 
-    function onPointerMove(e: PointerEvent) {
+    // Raycast at a client point and lift+tilt the hit key (clear the rest). On a
+    // touchscreen there's no cursor to track/drag, so a TAP (pointerdown) does the
+    // lift and lifting ends on release; on a mouse it's driven by hover.
+    function liftAt(clientX: number, clientY: number) {
       const rect = canvas.getBoundingClientRect();
-      ndc.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      ndc.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      pointerInside = true;
+      ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       ray.setFromCamera(ndc, camera);
       const meshes = keys.filter((k) => k && k.mesh.visible).map((k) => k!.mesh);
       const hit = ray.intersectObjects(meshes, false)[0];
-      hoveredId = hit ? (hit.object as THREE.Mesh).uuid : null;
-
-      // Tilt the hovered key toward the pointer.
       keys.forEach((k) => {
         if (!k) return;
         if (hit && k.mesh === hit.object) {
@@ -597,10 +595,9 @@ function Dock3D() {
         }
       });
       requestRender();
+      return !!hit;
     }
-    function onPointerLeave() {
-      pointerInside = false;
-      hoveredId = null;
+    function releaseAll() {
       keys.forEach((k) => {
         if (!k) return;
         k.targetLift = 0;
@@ -609,8 +606,37 @@ function Dock3D() {
       });
       requestRender();
     }
+
+    function onPointerMove(e: PointerEvent) {
+      if (e.pointerType === "touch") return; // touch uses tap, not move (keeps scroll)
+      pointerInside = true;
+      liftAt(e.clientX, e.clientY);
+    }
+    function onPointerLeave(e: PointerEvent) {
+      if (e.pointerType === "touch") return;
+      pointerInside = false;
+      releaseAll();
+    }
+    // Touch tap = a one-shot "jump": the key pops up on tap and auto-settles a beat
+    // later, so even a quick tap shows the full up-and-down (not a half-rise cut off
+    // by pointerup). Not preventing default keeps the page scrollable.
+    let tapTimer = 0;
+    function onPointerDown(e: PointerEvent) {
+      if (e.pointerType !== "touch") return;
+      window.clearTimeout(tapTimer);
+      if (liftAt(e.clientX, e.clientY)) {
+        tapTimer = window.setTimeout(releaseAll, 230);
+      }
+    }
+    function onPointerCancel(e: PointerEvent) {
+      if (e.pointerType !== "touch") return; // scroll stole the gesture → drop now
+      window.clearTimeout(tapTimer);
+      releaseAll();
+    }
     canvas.addEventListener("pointermove", onPointerMove);
     canvas.addEventListener("pointerleave", onPointerLeave);
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointercancel", onPointerCancel);
 
     // ── Render loop with idle-stop ──
     let raf = 0;
@@ -704,19 +730,19 @@ function Dock3D() {
       }
     }
 
-    // ── Reactivity: resize / scroll (fixed canvas must re-track) / theme ──
+    // ── Reactivity: resize / theme. No scroll listener needed — the canvas is in
+    // document flow (absolute) and scrolls with the page on its own.
     const ro = new ResizeObserver(() => {
       layout();
       requestRender();
     });
     const slotParent = slotRefs.current[0]?.parentElement;
     if (slotParent) ro.observe(slotParent);
-    const onScrollResize = () => {
+    const onResize = () => {
       layout();
       requestRender();
     };
-    window.addEventListener("resize", onScrollResize);
-    window.addEventListener("scroll", onScrollResize, { passive: true });
+    window.addEventListener("resize", onResize);
 
     const themeObs = new MutationObserver(() => {
       // side tint uses brand color, so nothing to re-tint, but re-render in case
@@ -731,10 +757,12 @@ function Dock3D() {
     return () => {
       disposed = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(tapTimer);
       canvas.removeEventListener("pointermove", onPointerMove);
       canvas.removeEventListener("pointerleave", onPointerLeave);
-      window.removeEventListener("resize", onScrollResize);
-      window.removeEventListener("scroll", onScrollResize);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointercancel", onPointerCancel);
+      window.removeEventListener("resize", onResize);
       ro.disconnect();
       themeObs.disconnect();
       revealObs?.disconnect();
@@ -788,17 +816,20 @@ function Dock3D() {
           />
         </div>
       ))}
-      {/* The 3D layer. Fixed-positioned + sized in layout(); starts invisible. */}
+      {/* The 3D layer — absolutely positioned over the row (sized/placed in
+          layout()), so it scrolls with the page. touch-action pan-y keeps vertical
+          page scroll working when a finger lands on the canvas (taps still lift). */}
       <canvas
         ref={canvasRef}
         aria-hidden="true"
         style={{
-          position: "fixed",
+          position: "absolute",
           left: 0,
           top: 0,
           pointerEvents: ready ? "auto" : "none",
           opacity: ready ? 1 : 0,
           transition: "opacity 0.25s ease",
+          touchAction: "pan-y",
           zIndex: 3,
         }}
       />
