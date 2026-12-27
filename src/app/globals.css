@@ -905,16 +905,16 @@ html.cursor-visible .cursor-ring {
    lands). The entrance is gated behind the boot splash in FloatingCursors.tsx, so
    these delays run from the moment the splash hands off — the pop-in is seen. */
 .cursor-anim-1 {
-  animation: cursor-fly-1 0.8s cubic-bezier(0.34, 1.3, 0.64, 1) 0.1s both,
-    cursor-float-1 9s ease-in-out 0.9s infinite;
+  animation: cursor-fly-1 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) 0.05s both,
+    cursor-float-1 9s ease-in-out 0.55s infinite;
 }
 .cursor-anim-2 {
-  animation: cursor-fly-2 0.8s cubic-bezier(0.34, 1.3, 0.64, 1) 0.4s both,
-    cursor-float-2 11s ease-in-out 1.2s infinite;
+  animation: cursor-fly-2 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) 0.2s both,
+    cursor-float-2 11s ease-in-out 0.7s infinite;
 }
 .cursor-anim-3 {
-  animation: cursor-fly-3 0.8s cubic-bezier(0.34, 1.3, 0.64, 1) 0.7s both,
-    cursor-float-3 10s ease-in-out 1.5s infinite;
+  animation: cursor-fly-3 0.5s cubic-bezier(0.34, 1.3, 0.64, 1) 0.35s both,
+    cursor-float-3 10s ease-in-out 0.85s infinite;
 }
 @media (prefers-reduced-motion: reduce) {
   .cursor-anim-1,
