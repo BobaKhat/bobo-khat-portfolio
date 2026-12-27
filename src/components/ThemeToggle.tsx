@@ -241,14 +241,14 @@ export default function ThemeToggle() {
     >
       {/* Sun/moon flank the switch on both desktop (vertical) and mobile
           (horizontal); the selected side is accent-tinted. */}
-      <SunIcon className={`h-6 w-6 shrink-0 transition-colors ${isDark ? "" : "text-accent"}`} />
+      <SunIcon className={`h-6 w-6 shrink-0 transition-colors max-xl:h-7 max-xl:w-7 ${isDark ? "" : "text-accent"}`} />
       {/* Desktop: switch rotated into the vertical rail (knob rides the top in
           light, bottom in dark). Mobile: un-rotated, its native horizontal
           orientation. The box swaps dimensions to match the rotated footprint. */}
       <span className="grid h-[80px] w-10 place-items-center max-xl:h-10 max-xl:w-[78px]">
         <Switch isDark={isDark} className="h-10 w-auto rotate-90 max-xl:rotate-0" />
       </span>
-      <MoonIcon className={`h-6 w-6 shrink-0 transition-colors ${isDark ? "text-accent" : ""}`} />
+      <MoonIcon className={`h-6 w-6 shrink-0 transition-colors max-xl:h-7 max-xl:w-7 ${isDark ? "text-accent" : ""}`} />
     </button>
   );
 }

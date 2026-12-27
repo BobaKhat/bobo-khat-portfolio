@@ -53,7 +53,7 @@ export default function RootLayout({
           push content down (pt). Desktop (xl+): the left rail, so push content
           right (pl, pinned to the rail's exact right edge: 10px offset + 80px
           capsule). */}
-      <body className="min-h-screen flex flex-col antialiased pt-20 xl:pt-0 xl:pl-[102px]">
+      <body className="min-h-screen flex flex-col antialiased pt-24 xl:pt-0 xl:pl-[102px]">
         {/* reducedMotion="user" makes every Framer Motion component respect the
             OS "reduce motion" preference (disables transforms, keeps opacity). */}
         <MotionConfig reducedMotion="user">

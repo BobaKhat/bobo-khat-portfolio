@@ -230,28 +230,32 @@ export default function BootIntro() {
     const ag = accent[1] ?? 0.36;
     const ab = accent[2] ?? 0.17;
 
+    // visualViewport is the exact visible area on mobile and tracks the dynamic
+    // Safari toolbars (window.innerHeight is unreliable mid-transition → gaps).
+    const vv = window.visualViewport;
     const resize = () => {
-      // Explicit px size from the VISUAL viewport (innerWidth/innerHeight) for
-      // both the CSS box and the buffer — a 1:1 match. innerHeight is the visible
-      // area (excludes the mobile address bar), so the canvas covers exactly what's
-      // on screen and the centered wordmark stays centered. (vh/dvh + replaced-
-      // element sizing was flaky on mobile: partial coverage + off-center.)
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = Math.round(vv?.width ?? window.innerWidth);
+      const vh = Math.round(vv?.height ?? window.innerHeight);
+      // Always keep the CSS box matched to the visible viewport.
       canvas.style.width = vw + "px";
       canvas.style.height = vh + "px";
-      w = Math.floor(vw * dpr);
-      h = Math.floor(vh * dpr);
+      const nw = Math.floor(vw * dpr);
+      const nh = Math.floor(vh * dpr);
+      if (nw === w && nh === h) return; // buffer size unchanged — skip the rebuild
+      w = nw;
+      h = nh;
       canvas.width = w;
       canvas.height = h;
       gl.viewport(0, 0, w, h);
-      // (Re)build the scene texture at the new size.
       const scene = paintScene(w, h, dpr);
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
     };
     resize();
+    requestAnimationFrame(resize); // re-measure once the viewport settles post-load
     window.addEventListener("resize", resize);
+    vv?.addEventListener("resize", resize);
+    vv?.addEventListener("scroll", resize);
 
     let raf = 0;
     let fading = false;
@@ -304,6 +308,8 @@ export default function BootIntro() {
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      vv?.removeEventListener("resize", resize);
+      vv?.removeEventListener("scroll", resize);
       window.removeEventListener("pointerdown", skip);
       window.removeEventListener("keydown", skip);
       window.removeEventListener("wheel", skip);

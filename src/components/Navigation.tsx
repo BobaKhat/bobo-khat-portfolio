@@ -19,11 +19,11 @@ const MotionLink = motion.create(Link);
 // btn + btn-ghost = the shared chrome-button base + the "ghost" variant (icon
 // tints accent on hover); see DESIGN_SYSTEM.md §6. The rest is layout/size only.
 const iconClass =
-  "btn btn-ghost rail-tip grid h-14 w-14 place-items-center rounded-xl max-xl:h-10 max-xl:w-10";
+  "btn btn-ghost rail-tip grid h-14 w-14 place-items-center rounded-xl max-xl:h-12 max-xl:w-12";
 
 function ResumeIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-6 max-xl:w-6" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-7 max-xl:w-7" aria-hidden="true">
       {/* Sheet with a folded corner + text lines — a resume/CV document. */}
       <path
         d="M5 2.75h6L15 6.5V16.5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-12.75a1 1 0 0 1 1-1Z"
@@ -44,7 +44,7 @@ function ResumeIcon() {
 
 function LinkedInIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="currentColor" className="h-7 w-7 max-xl:h-6 max-xl:w-6" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="currentColor" className="h-7 w-7 max-xl:h-7 max-xl:w-7" aria-hidden="true">
       <path d="M4.98 3.5A1.75 1.75 0 1 1 3.23 5.25 1.75 1.75 0 0 1 4.98 3.5ZM3.5 7.5h3V17h-3V7.5Zm5 0h2.87v1.3h.04c.4-.76 1.38-1.56 2.84-1.56 3.04 0 3.6 2 3.6 4.6V17h-3v-4.2c0-1 0-2.3-1.4-2.3s-1.6 1.1-1.6 2.23V17h-3V7.5Z" />
     </svg>
   );
@@ -52,7 +52,7 @@ function LinkedInIcon() {
 
 function GmailIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-6 max-xl:w-6" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-7 max-xl:w-7" aria-hidden="true">
       <rect x="2.5" y="5" width="15" height="10" rx="1.5" stroke="currentColor" strokeWidth="1.6" />
       <path d="M3 6l7 5 7-5" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
@@ -61,7 +61,7 @@ function GmailIcon() {
 
 function LabIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-6 max-xl:w-6" aria-hidden="true">
+    <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-7 max-xl:w-7" aria-hidden="true">
       {/* Erlenmeyer flask — "The Lab": neck, flared body, liquid line + bubbles. */}
       <path d="M8 2.75h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path

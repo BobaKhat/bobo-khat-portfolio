@@ -83,7 +83,7 @@ export default function WidgetBar() {
   return (
     <div className="fixed z-[80] max-xl:inset-x-0 max-xl:top-0 max-xl:flex max-xl:justify-center max-xl:px-3 max-xl:pt-3 xl:left-2.5 xl:top-5 xl:bottom-5">
       <motion.div
-        className="reveal-card flex items-center rounded-full bg-module max-xl:w-full max-xl:max-w-[560px] max-xl:justify-between max-xl:gap-3 max-xl:px-5 max-xl:py-2 xl:h-full xl:flex-col xl:justify-between xl:gap-4 xl:px-3.5 xl:py-7"
+        className="reveal-card flex items-center rounded-full bg-module max-xl:w-full max-xl:max-w-[560px] max-xl:justify-between max-xl:gap-3 max-xl:px-5 max-xl:py-3 xl:h-full xl:flex-col xl:justify-between xl:gap-4 xl:px-3.5 xl:py-7"
         data-revealed={dataRevealed}
         variants={capsule}
         initial="hidden"
