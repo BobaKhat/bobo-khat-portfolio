@@ -1,6 +1,7 @@
 "use client";
 
 import { type CSSProperties } from "react";
+import { useBootGate } from "@/lib/useBootGate";
 
 // Decorative Figma-style multiplayer cursors that drift near the hero heading —
 // all three stacked down the open right-hand side. Each floats within a small radius forever
@@ -48,6 +49,11 @@ const FAN = FAN_COLORS.map((color, i) => {
 });
 
 export default function FloatingCursors() {
+  // Gate the fly-in entrance behind the boot splash so it plays AFTER the splash
+  // hands off (otherwise the staggered fly-in happens behind the cover and is
+  // never seen — the cursors just appear). Until ready they're hidden.
+  const ready = useBootGate();
+
   const onInteractionClick = (el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     // Emanate the ripple from the arrow tip (~5,4 from the cursor top-left).
@@ -87,11 +93,13 @@ export default function FloatingCursors() {
             <div
               key={c.label}
               className={`cursor-tag pointer-events-auto absolute ${c.pos} ${
-                c.anim
+                ready ? c.anim : ""
               } ${isInteraction ? "cursor-pointer" : ""} ${
                 isDesign ? "cursor-tag--design" : ""
               }`}
-              style={{ color: c.color }}
+              // Hidden until the splash hands off; once ready, the fly-in keyframes
+              // (opacity 0 → 1, with `both` fill) take over the opacity.
+              style={{ color: c.color, ...(ready ? {} : { opacity: 0 }) }}
               onClick={
                 isInteraction
                   ? (e) => onInteractionClick(e.currentTarget)
