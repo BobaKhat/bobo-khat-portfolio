@@ -383,7 +383,10 @@ function Dock3D() {
         return;
       }
       appearing = true;
-      appearStart = performance.now();
+      appearStart = -1; // sentinel: the stagger clock starts on the first rendered
+      //                   frame (below), NOT now — otherwise a jank frame between
+      //                   the reveal and the first paint eats the leading keys'
+      //                   delays and they all snap in together.
       requestRender();
     }
     // Sync the keys' entrance to the dock CARD's key-release reveal — the moment the
@@ -486,7 +489,7 @@ function Dock3D() {
       // fast scroll, or revealPending set — play the entrance now with the stagger.
       if (appearPending || revealCard?.dataset.revealed === "true" || !revealCard) {
         appearing = true;
-        appearStart = performance.now();
+        appearStart = -1; // clock starts on the first rendered frame (see startAppear)
       }
       requestRender();
     });
@@ -626,6 +629,14 @@ function Dock3D() {
       let frameDt = (now - last) / 1000;
       last = now;
       if (frameDt > 0.1) frameDt = 0.1; // ignore huge gaps (tab was backgrounded)
+      // Start the entrance clock on this first frame (not when the trigger fired),
+      // so a jank frame between the reveal and first paint can't swallow the
+      // leading keys' stagger. Also keep this frame's step small so the first keys
+      // don't fast-forward through the pop.
+      if (appearing && appearStart < 0) {
+        appearStart = now;
+        frameDt = Math.min(frameDt, 1 / 60);
+      }
       // Integrate the springs in small fixed sub-steps so they're frame-rate
       // independent and don't numerically over-damp — this is what lets the pop
       // actually GROW from zero + overshoot instead of snapping in one big step.
