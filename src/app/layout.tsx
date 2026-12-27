@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { MotionConfig } from "motion/react";
 import "./globals.css";
-import ConditionalWidgetBar from "@/components/ConditionalWidgetBar";
+import SiteChrome from "@/components/SiteChrome";
 import CustomCursor from "@/components/CustomCursor";
 import { pageMetadata } from "@/lib/seo";
 
@@ -61,17 +61,14 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
-      {/* Clearance for the fixed WidgetBar. iPad + mobile (< xl): a top bar, so
-          push content down (pt). Desktop (xl+): the left rail, so push content
-          right (pl, pinned to the rail's exact right edge: 10px offset + 80px
-          capsule). */}
-      <body className="min-h-screen flex flex-col antialiased pt-24 xl:pt-0 xl:pl-[102px]">
+      <body className="min-h-screen flex flex-col antialiased">
         {/* reducedMotion="user" makes every Framer Motion component respect the
-            OS "reduce motion" preference (disables transforms, keeps opacity). */}
+            OS "reduce motion" preference (disables transforms, keeps opacity).
+            SiteChrome renders the WidgetBar + its clearance padding per-route
+            (kept out of the /work case studies). */}
         <MotionConfig reducedMotion="user">
           <CustomCursor />
-          <ConditionalWidgetBar />
-          {children}
+          <SiteChrome>{children}</SiteChrome>
         </MotionConfig>
       </body>
     </html>
