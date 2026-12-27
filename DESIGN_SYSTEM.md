@@ -125,25 +125,26 @@ The remaining scattered `[6px]/[8px]/[10px]/[20px]` live inside one-off visuals
 
 ## 4. Typography ✅
 
-Two font tokens, **both currently resolve to the system sans stack**
-(`-apple-system, SF Pro, …`).
-
-> ⚠️ **Naming caveat:** `--font-mono` is **not actually monospace** — it points
-> at the same system sans as `--font-sans`. The original spec wanted a monospace
-> (Space/B612/JetBrains Mono); that was never wired. Either adopt a real mono or
-> rename the token. (Decision pending.)
+**One typeface: the OS system sans** (`--font-sans` → `-apple-system, SF Pro, …`;
+SF Pro on macOS/iOS, Segoe/Arial elsewhere). Decision (2026-12-27): keep the system
+font — no Inter, no monospace. The old misnamed `--font-mono` was removed and every
+reference consolidated onto `--font-sans` (they were the identical stack, so no visual
+change). Inter still appears only inside one-off visuals (MyShake/search demos) and the
+OG image — not the site chrome.
 
 Named style classes (in `@layer components` — they set family/weight/spacing/
 line-height; **size is applied inline** per use, e.g. hero uses `clamp()`):
 
-| Class | Family | Weight | Role |
-|---|---|---|---|
-| `.t-display` | sans | 800 | Hero / name |
-| `.t-heading` | "mono" | 600 | Section & card titles |
-| `.t-lead` | "mono" | 700 | Lead paragraphs |
-| `.t-subtitle` | "mono" | 500 | Body / descriptions |
-| `.t-stat` | "mono" | 700 | Numeric stats |
-| `.t-eyebrow` | "mono" | 600, uppercase, tracked | Labels / tags |
+| Class | Weight | Role |
+|---|---|---|
+| `.t-display` | 800 | Hero / name |
+| `.t-heading` | 600 | Section & card titles |
+| `.t-lead` | 700 | Lead paragraphs |
+| `.t-subtitle` | 500 | Body / descriptions |
+| `.t-stat` | 700 | Numeric stats |
+| `.t-eyebrow` | 600, uppercase, tracked | Labels / tags |
+
+(All use `--font-sans` — the single typeface.)
 
 **Rule:** reach for a `.t-*` class before setting font-family/weight inline.
 
@@ -312,7 +313,9 @@ Progress on the P1 refactors:
 - ✅ **`--radius-card` tokenized (24px)** and applied to the cards + every
   case-study screenshot/video — unifying a 12/8/22/square mix onto the card radius (§3).
 
+- ✅ **Font decision made (§4):** keep the system sans — removed the misnamed
+  `--font-mono`, consolidated onto `--font-sans`. No Inter/mono for the chrome.
+
 Pending decisions (no code until decided):
 - One-off visual palette (shared "device" colors) vs fully self-contained
   visuals (§1).
-- Real monospace font vs rename `--font-mono` (§4).
