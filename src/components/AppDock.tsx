@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { SPRING } from "@/lib/motion";
 
 interface AppItem {
   id: string;
@@ -75,7 +76,7 @@ function DockIcon({ app, className = "" }: { app: AppItem; className?: string })
 
       <motion.div
         animate={{ y: hovered ? -28 : 0 }}
-        transition={{ type: "spring", stiffness: 500, damping: 15, mass: 0.6 }}
+        transition={SPRING.snappy}
         style={{
           width: 45,
           height: 45,

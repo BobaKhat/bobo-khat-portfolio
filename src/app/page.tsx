@@ -5,6 +5,7 @@ import MeetDesigner from "@/components/MeetDesigner";
 import ChladniSection from "@/components/ChladniSection";
 import FloatingCursors from "@/components/FloatingCursors";
 import GroundRipple from "@/components/GroundRipple";
+import BootIntro from "@/components/BootIntro";
 import HeadingSelection from "@/components/HeadingSelection";
 import AnimatedWords from "@/components/AnimatedWords";
 
@@ -56,6 +57,9 @@ const visualExperimentsPreview = [
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-[1800px] flex-1 px-5 pb-5 sm:pl-8 sm:pr-2.5">
+      {/* WebGL boot splash: a pixelated liquid refraction of the brand layer that
+          resolves and crossfades into the page (landing page only). */}
+      <BootIntro />
       {/* Design-tool dot grid behind everything (landing page only). */}
       <div aria-hidden="true" className="dot-grid pointer-events-none fixed inset-0 -z-10" />
       {/* Canvas that ripples the dot-grid when the Interaction cursor is clicked */}
@@ -73,7 +77,7 @@ export default function Home() {
             style={{ fontWeight: 500 }}
             text="Bobo Khat is a product designer and builder who tinkers with interaction to make software you want to touch"
             stagger={0.08}
-            delay={0.2}
+            delay={1.0}
           />
           <HeadingSelection />
         </div>
@@ -83,7 +87,7 @@ export default function Home() {
             className="t-subtitle text-left text-base text-text-secondary sm:text-lg"
             text="prev @ MyShake (4M Users) – UX-First With Motion and Visual Experiments – UC Berkeley – B.A. Cognitive Science"
             stagger={0.07}
-            delay={1.0}
+            delay={1.5}
           />
         </div>
       </section>

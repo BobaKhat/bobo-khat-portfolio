@@ -158,6 +158,7 @@ mostly `300ms` with `150/200/500` outliers; two easing curves float around.
 export const SPRING = {
   snappy: { type: "spring", stiffness: 500, damping: 15, mass: 0.6 },  // press / magnify (dock, rail, buttons)
   enter:  { type: "spring", stiffness: 300, damping: 20, mass: 0.85 }, // mount / entrance — a slower, weightier "pop"
+  soft:   { type: "spring", stiffness: 400, damping: 18 },             // softer settle — larger controls (BookingButton)
 } as const;
 
 // CSS/tween timings
@@ -225,18 +226,20 @@ affordance, not a standalone button.
 **Rule:** a new button picks `ghost` or `solid` on purpose. Don't invent a third
 hover treatment inline; if a new role needs one, add a named variant here.
 
-🟡 **Focus (a11y gap).** Only `.rail-tip:focus-visible` exists. Project cards, lab
-cards, and case-study links have **no visible focus**. Add one shared ring and
-apply it to every interactive element:
+✅ **Focus ring.** A shared accent ring is applied to every interactive element
+via `a/button/[role=button]/[tabindex]:focus-visible` in `globals.css` — keyboard
+focus is always visible, mouse clicks don't trigger it, and the outline follows
+each element's radius. (Earlier only `.rail-tip:focus-visible` existed.) The rule:
 
+```css
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 ```
-focus-visible:outline-none
-focus-visible:ring-2 focus-visible:ring-offset-2
-focus-visible:ring-[rgba(var(--accent-rgb),0.6)]
-```
-
-(or a `.focus-ring` utility in `globals.css`). Accent-colored, offset so it reads
-on both raised and recessed surfaces.
 
 ---
 
@@ -266,13 +269,24 @@ Progress on the P1 refactors:
   `:active` press-in recess in CSS). Same magnify + press everywhere.
 - ✅ **Global `<MotionConfig reducedMotion="user">`** in `layout.tsx`; the local
   `useReducedMotion` in `Navigation` was removed.
+- ✅ **`AppDock` and `BookingButton` migrated** onto `motion.ts` — the dock lift
+  uses `SPRING.snappy`; BookingButton's softer feel became the named `SPRING.soft`
+  (no more anonymous one-off springs).
+- ✅ **Shared focus ring** — accent `:focus-visible` outline on all interactive
+  elements, in `globals.css` (§6).
+
+- ✅ **Every chrome button is clicky.** Audit confirmed: rail keys + Chladni
+  buttons (done earlier) and the lightbox close now all use `clicky`. The theme
+  toggle (bespoke switch), gallery image tiles (content thumbnails), text links
+  (hover-accent + focus ring, not press), and cards (which *lift*, not press) are
+  correctly outside the button rule. The lightbox close keeps overlay-context
+  color (white on the dark backdrop) rather than the surface-based variants.
 
 Remaining:
-- 🟡 Migrate `AppDock` and `BookingButton` (and CSS transition timings) onto
-  `motion.ts` so nothing defines its own spring/duration.
-- 🟡 Apply `clicky` to the remaining chrome buttons (buttons inside cards) and
-  standardize the card hover-lift via `SPRING`.
-- 🟡 **Shared focus ring** — add the utility, apply to cards/links/buttons.
+- 🟡 Standardize the card hover-lift (`group-hover:-translate-y-1`, currently a
+  CSS `duration-300`) onto a `SPRING` feel. Cards aren't buttons, so this is a
+  separate polish, not part of the button rule.
+- 🟡 Migrate stray CSS transition timings onto `DURATION` / `EASE`.
 
 Pending decisions (no code until decided):
 - One-off visual palette (shared "device" colors) vs fully self-contained

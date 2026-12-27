@@ -16,6 +16,8 @@ export const SPRING = {
   /** Mount / entrance — slower, weightier "pop" (lower stiffness + more mass,
      damping kept underdamped so it still overshoots slightly). */
   enter: { type: "spring", stiffness: 300, damping: 20, mass: 0.85 },
+  /** Softer, more damped settle — larger controls / toggles (e.g. BookingButton). */
+  soft: { type: "spring", stiffness: 400, damping: 18 },
 } as const satisfies Record<string, Transition>;
 
 /** Tween timings (seconds), for CSS-like transitions. */

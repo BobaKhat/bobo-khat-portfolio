@@ -59,19 +59,20 @@ function GmailIcon() {
   );
 }
 
-function GalleryIcon() {
+function LabIcon() {
   return (
     <svg viewBox="0 0 20 20" fill="none" className="h-7 w-7 max-xl:h-6 max-xl:w-6" aria-hidden="true">
-      {/* Framed image: frame + sun + mountain range — the visual/3D/graphic gallery. */}
-      <rect x="2.5" y="3.75" width="15" height="12.5" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
-      <circle cx="7" cy="8" r="1.35" fill="currentColor" />
+      {/* Erlenmeyer flask — "The Lab": neck, flared body, liquid line + bubbles. */}
+      <path d="M8 2.75h4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       <path
-        d="M3.5 15 8 10.2l3 3 2.3-2.3 3.2 3.4"
+        d="M8.5 3v4.4L4.6 14a1.4 1.4 0 0 0 1.2 2.1h8.4a1.4 1.4 0 0 0 1.2-2.1L11.5 7.4V3"
         stroke="currentColor"
         strokeWidth="1.6"
-        strokeLinecap="round"
         strokeLinejoin="round"
       />
+      <path d="M7.1 11.6h5.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+      <circle cx="9" cy="13.6" r="0.75" fill="currentColor" />
+      <circle cx="11.3" cy="14.1" r="0.5" fill="currentColor" />
     </svg>
   );
 }
@@ -83,16 +84,17 @@ const links = [
     icon: <LinkedInIcon />,
   },
   { label: "Email", href: "mailto:williambkhat@gmail.com", icon: <GmailIcon /> },
-  { label: "Gallery", href: "/lab/visual-experiments", icon: <GalleryIcon /> },
+  { label: "Lab", href: "/lab/visual-experiments", icon: <LabIcon /> },
 ];
 
 export default function Navigation() {
+  // Entrance is orchestrated by the WidgetBar capsule (one variant tree): this
+  // nav inherits the capsule's hidden/show label — no own initial/animate. When
+  // its turn comes, the keys spring up into their wells (no stretch).
   return (
     <motion.nav
       className="flex flex-col items-center gap-2 rounded-2xl bg-surface p-1 shadow-[var(--shadow-recessed-sm)] max-xl:flex-row"
       variants={staggerContainer}
-      initial="hidden"
-      animate="show"
     >
       {/* Resume opens the PDF in a new tab. Subpages carry their own
           "← Back to home" link, so the rail no longer needs a Home key. */}

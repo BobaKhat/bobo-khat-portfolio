@@ -1132,6 +1132,19 @@ html.cursor-visible .cursor-ring {
   color: #fff;
 }
 
+/*
+  Shared keyboard focus ring (DESIGN_SYSTEM.md §6). One accent outline for every
+  interactive element, so keyboard users always see focus. Mouse clicks don't
+  trigger it (:focus-visible); the outline follows each element's border-radius.
+*/
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 /* Chladni preset buttons = `.btn .btn-solid` + these pill specifics. */
 .chladni-tone,
 .chladni-mute,

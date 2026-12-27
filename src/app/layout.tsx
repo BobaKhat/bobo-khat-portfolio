@@ -26,6 +26,18 @@ const themeScript = `
 })();
 `;
 
+// Decide, before hydration, whether the boot splash will play (homepage only,
+// not under reduced motion). Entrance animations read this (via useBootGate) to
+// hold until the splash hands off, so they pop in on top instead of behind it.
+const bootScript = `
+(function () {
+  try {
+    window.__bootIntro = location.pathname === '/' &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch (e) { window.__bootIntro = false; }
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -35,6 +47,7 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>
       {/* Clearance for the fixed WidgetBar. iPad + mobile (< xl): a top bar, so
           push content down (pt). Desktop (xl+): the left rail, so push content

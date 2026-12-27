@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { motion } from "motion/react";
+import { clicky } from "@/lib/motion";
 import type { GalleryItem } from "@/components/GalleryMasonry";
 
 /*
@@ -37,14 +39,17 @@ export default function GalleryLightbox({
       onClick={onClose}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm sm:p-8"
     >
-      <button
+      {/* Clicky like every chrome button; its color is overlay-context (white on
+          the dark backdrop) rather than the surface-based ghost/solid variants. */}
+      <motion.button
         type="button"
         onClick={onClose}
         aria-label="Close"
         className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-2xl leading-none text-white transition-colors hover:bg-white/20"
+        {...clicky}
       >
         ×
-      </button>
+      </motion.button>
 
       <div
         onClick={(e) => e.stopPropagation()}

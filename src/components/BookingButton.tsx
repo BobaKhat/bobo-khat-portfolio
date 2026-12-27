@@ -2,12 +2,12 @@
 
 import { useState, useCallback, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
+import { SPRING } from "@/lib/motion";
 
 /* ───────── Config ───────── */
 const RED = "#db284c";
 const GREEN = "#35b64d";
 const LINE_COUNT = 18;
-const SPRING = { type: "spring" as const, stiffness: 400, damping: 18 };
 const LOAD_DURATION = 3000; // 3 seconds
 
 /* Generate burst lines radiating outward from center */
@@ -41,7 +41,7 @@ function AnimatedCheck({ size = 26 }: { size?: number }) {
         fill="white"
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
-        transition={{ ...SPRING, delay: 0.15 }}
+        transition={{ ...SPRING.soft, delay: 0.15 }}
         style={{ transformOrigin: "center" }}
       />
       {/* Checkmark stroke */}
@@ -228,7 +228,7 @@ export function BookingButton({
             scale: 1,
           }}
           whileTap={state === "idle" ? { scale: 0.95 } : {}}
-          transition={SPRING}
+          transition={SPRING.soft}
           style={{
             position: "relative",
             zIndex: 1,
