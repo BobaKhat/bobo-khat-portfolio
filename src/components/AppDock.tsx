@@ -597,6 +597,10 @@ function Dock3D() {
           k.targetTy = 0;
         }
       });
+      // While an icon is lifted, float the canvas ABOVE the section's arrow button
+      // (z-[4]) so an end icon (Airbnb) reads in front of it; at rest drop BELOW it
+      // so the arrow stays clickable.
+      canvas.style.zIndex = hit ? "5" : "3";
       requestRender();
       return !!hit;
     }
@@ -607,6 +611,7 @@ function Dock3D() {
         k.targetTx = 0;
         k.targetTy = 0;
       });
+      canvas.style.zIndex = "3"; // drop below the arrow → arrow clickable again
       requestRender();
     }
 
