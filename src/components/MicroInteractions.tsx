@@ -263,7 +263,9 @@ export default function MicroInteractions({
             label="App Dock"
             hovered={hovered}
             setHovered={setHovered}
-            className="absolute right-4 top-4 z-[2]"
+            // z-[4] keeps it above the 3D dock canvas (z-3), whose enlarged hover
+            // headroom overlaps this corner — otherwise the canvas eats the clicks.
+            className="absolute right-4 top-4 z-[4]"
           />
           {/* Fixed-width dock — icons drop out from the end as the screen
               narrows (see DOCK_HIDE_AT in AppDock) so it never overflows. */}
