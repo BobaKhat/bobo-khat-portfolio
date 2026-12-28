@@ -507,9 +507,12 @@ function Dock3D() {
     // mobile momentum scroll. Headroom above the row lets the lifted keys show.
     let cw = 0;
     let ch = 0;
-    const padX = 18;
-    const padTop = 48;
-    const padBot = 18;
+    // Headroom around the row so a fully-hovered END icon (lift + 1.1 scale + tilt
+    // toward the cursor + pop-toward-camera + the ~99px glow sprite) isn't clipped
+    // by the canvas edge. 18px was far too tight — the first/last keys overran it.
+    const padX = 48;
+    const padTop = 54;
+    const padBot = 20;
     function layout() {
       const container = slotRefs.current[0]?.parentElement;
       if (!container) return;
